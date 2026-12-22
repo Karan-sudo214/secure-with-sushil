@@ -112,7 +112,7 @@ import {
 } from './src/shared/licPolicies.ts';
 import { runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', Number(process.env['TRUST_PROXY'] || 1));
