@@ -1262,7 +1262,7 @@ app.get('/api/admin/security/overview', requireRole('super_admin', 'admin'), (re
   res.json({
     posture: {
       sessionSecretConfigured: isSessionSecretConfigured(),
-      databaseConfigured: Boolean(process.env['DATABASE_URL']),
+      dataDirectoryConfigured: Boolean(process.env['DATA_DIR']),
       httpsProduction: process.env['NODE_ENV'] === 'production',
       headersActive: true,
       lockoutActive: true,
