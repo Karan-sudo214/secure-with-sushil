@@ -101,7 +101,8 @@ interface StoreData {
   securityEvents: SecurityAuditEvent[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// On Render, set DATA_DIR to the mounted persistent-disk path (for example /var/data).
+const DATA_DIR = path.resolve(process.env['DATA_DIR'] || path.join(process.cwd(), 'data'));
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 function createInitialData(): StoreData {
@@ -326,8 +327,8 @@ export function generateRefCode(prefix: string): string {
   return `${prefix}-${yr}-${token}`;
 }
 
-export function getStorageMode(): 'neon-postgres-configured' | 'local-preview-store' {
-  return process.env['DATABASE_URL'] ? 'neon-postgres-configured' : 'local-preview-store';
+export function getStorageMode(): 'persistent-file-store' | 'local-preview-store' {
+  return process.env['DATA_DIR'] ? 'persistent-file-store' : 'local-preview-store';
 }
 
 // Users & Admin Auth

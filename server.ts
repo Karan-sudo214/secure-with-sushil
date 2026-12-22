@@ -112,7 +112,7 @@ import {
 } from './src/shared/licPolicies.ts';
 import { runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', Number(process.env['TRUST_PROXY'] || 1));
@@ -197,7 +197,8 @@ const dataRequestSchema = z.object({
 
 // ---------------- PUBLIC API ----------------
 
-const UPLOAD_DIR = path.resolve(process.cwd(), 'data', 'uploads');
+const DATA_DIR = path.resolve(process.env['DATA_DIR'] || path.join(process.cwd(), 'data'));
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const PORTRAIT_MIME_EXT: Record<string, { ext: string; mime: string }> = {
   'image/jpeg': { ext: 'jpg', mime: 'image/jpeg' },
   'image/png': { ext: 'png', mime: 'image/png' },
@@ -1262,7 +1263,7 @@ app.get('/api/admin/security/overview', requireRole('super_admin', 'admin'), (re
   res.json({
     posture: {
       sessionSecretConfigured: isSessionSecretConfigured(),
-      databaseConfigured: Boolean(process.env['DATABASE_URL']),
+      dataDirectoryConfigured: Boolean(process.env['DATA_DIR']),
       httpsProduction: process.env['NODE_ENV'] === 'production',
       headersActive: true,
       lockoutActive: true,
