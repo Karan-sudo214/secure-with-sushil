@@ -15,7 +15,7 @@ type StaffRole = 'super_admin' | 'admin' | 'advisor' | 'support';
 
 interface SecurityPosture {
   sessionSecretConfigured: boolean;
-  databaseConfigured: boolean;
+  dataDirectoryConfigured: boolean;
   httpsProduction: boolean;
   headersActive: boolean;
   lockoutActive: boolean;
@@ -346,8 +346,8 @@ export function SecurityAdminTab({
                     posture.sessionSecretConfigured,
                   ],
                   [
-                    'Hosted PostgreSQL (DATABASE_URL) connected',
-                    posture.databaseConfigured,
+                    'Persistent disk path configured (DATA_DIR)',
+                    posture.dataDirectoryConfigured,
                   ],
                   ['Production HTTPS mode active', posture.httpsProduction],
                 ].map(([label, ok]) => (
