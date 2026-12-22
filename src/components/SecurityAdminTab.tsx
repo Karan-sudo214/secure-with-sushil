@@ -128,6 +128,14 @@ export function SecurityAdminTab({
     loadOverview();
   }, [loadOverview]);
 
+  useEffect(() => {
+    const refreshFromServer = () => {
+      void loadOverview();
+    };
+    window.addEventListener('admin-store-change', refreshFromServer);
+    return () => window.removeEventListener('admin-store-change', refreshFromServer);
+  }, [loadOverview]);
+
   const handleRevokeSession = async (jti: string) => {
     const res = await fetch(`/api/admin/security/sessions/${encodeURIComponent(jti)}/revoke`, {
       method: 'POST',
