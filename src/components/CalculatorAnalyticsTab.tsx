@@ -37,6 +37,14 @@ export function CalculatorAnalyticsTab({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const refreshFromServer = () => {
+      void load();
+    };
+    window.addEventListener('admin-store-change', refreshFromServer);
+    return () => window.removeEventListener('admin-store-change', refreshFromServer);
+  }, [load]);
+
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
