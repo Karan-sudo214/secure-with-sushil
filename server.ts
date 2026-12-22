@@ -197,7 +197,8 @@ const dataRequestSchema = z.object({
 
 // ---------------- PUBLIC API ----------------
 
-const UPLOAD_DIR = path.resolve(process.cwd(), 'data', 'uploads');
+const DATA_DIR = path.resolve(process.env['DATA_DIR'] || path.join(process.cwd(), 'data'));
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const PORTRAIT_MIME_EXT: Record<string, { ext: string; mime: string }> = {
   'image/jpeg': { ext: 'jpg', mime: 'image/jpeg' },
   'image/png': { ext: 'png', mime: 'image/png' },
