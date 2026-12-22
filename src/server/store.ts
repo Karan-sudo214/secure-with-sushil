@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
+import { Pool } from 'pg';
 import {
   DEFAULT_PRACTICE_SETTINGS,
   INITIAL_ARTICLES,
@@ -177,6 +178,96 @@ export function subscribeStoreChanges(listener: () => void): () => void {
 }
 
 let cachedData: StoreData | null = null;
+let databasePool: Pool | null = null;
+let databaseReady = false;
+let databaseWriteQueue: Promise<void> = Promise.resolve();
+
+/**
+ * Neon stores one versioned JSONB snapshot for the current synchronous store API.
+ * The dedicated table is isolated from any pre-existing Neon application tables.
+ * It is created only if absent and never drops or alters other tables.
+ */
+export async function initializeStoreDatabase(): Promise<void> {
+  const connectionString = process.env['DATABASE_URL'];
+  if (!connectionString) {
+    if (process.env['NODE_ENV'] === 'production') {
+      throw new Error('DATABASE_URL is required in production; refusing to start with ephemeral storage.');
+    }
+    return;
+  }
+
+  const pool = new Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+    application_name: 'secure-with-sushil',
+  });
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sws_app_state (
+        id SMALLINT PRIMARY KEY CHECK (id = 1),
+        data JSONB NOT NULL,
+        revision BIGINT NOT NULL DEFAULT 1,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+    const result = await pool.query<{ data: StoreData }>(
+      'SELECT data FROM sws_app_state WHERE id = 1',
+    );
+
+    if (result.rows[0]?.data) {
+      const restored = result.rows[0].data;
+      if (!restored.nextIds || !restored.practiceSettings || !Array.isArray(restored.users)) {
+        throw new Error('Existing Secure with Sushil database snapshot is invalid; refusing to overwrite it.');
+      }
+      cachedData = restored;
+      console.log('Secure with Sushil data restored from Neon PostgreSQL.');
+    } else {
+      // First connection only: seed the new isolated Neon row from the current
+      // local store, preserving existing content/admin data if present.
+      const current = ensureLoaded();
+      await pool.query(
+        'INSERT INTO sws_app_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING',
+        [JSON.stringify(current)],
+      );
+      console.log('Secure with Sushil current store imported into Neon PostgreSQL.');
+    }
+
+    databasePool = pool;
+    databaseReady = true;
+  } catch (error) {
+    await pool.end().catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function flushStoreDatabase(): Promise<void> {
+  await databaseWriteQueue;
+  if (databasePool) await databasePool.query('SELECT 1');
+}
+
+function enqueueDatabaseSnapshot(data: StoreData): void {
+  if (!databasePool || !databaseReady) return;
+  const snapshot = JSON.stringify(data);
+  databaseWriteQueue = databaseWriteQueue
+    .then(async () => {
+      if (!databasePool) return;
+      await databasePool.query(
+        `INSERT INTO sws_app_state (id, data, revision, updated_at)
+         VALUES (1, $1::jsonb, 1, NOW())
+         ON CONFLICT (id) DO UPDATE
+         SET data = EXCLUDED.data,
+             revision = sws_app_state.revision + 1,
+             updated_at = NOW()`,
+        [snapshot],
+      );
+    })
+    .catch((error: unknown) => {
+      console.error('Neon store persistence failed:', error instanceof Error ? error.message : String(error));
+    });
+}
 
 function ensureLoaded(): StoreData {
   if (cachedData) return cachedData;
@@ -318,6 +409,9 @@ function ensureLoaded(): StoreData {
 }
 
 function persist(data: StoreData): void {
+  // Neon is the production source of truth. Keep a best-effort local snapshot
+  // for local development and emergency recovery, but never block DB writes
+  // because Render's ephemeral filesystem is unavailable.
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -325,10 +419,11 @@ function persist(data: StoreData): void {
     const tmpPath = `${STORE_PATH}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
     fs.renameSync(tmpPath, STORE_PATH);
-    storeEvents.emit('change');
   } catch (err) {
-    console.error('Failed to persist store file:', err);
+    console.error('Local store snapshot unavailable:', err);
   }
+  enqueueDatabaseSnapshot(data);
+  storeEvents.emit('change');
 }
 
 export function generateRefCode(prefix: string): string {
@@ -337,7 +432,8 @@ export function generateRefCode(prefix: string): string {
   return `${prefix}-${yr}-${token}`;
 }
 
-export function getStorageMode(): 'persistent-file-store' | 'local-preview-store' {
+export function getStorageMode(): 'neon-postgres-store' | 'persistent-file-store' | 'local-preview-store' {
+  if (databaseReady) return 'neon-postgres-store';
   return process.env['DATA_DIR'] ? 'persistent-file-store' : 'local-preview-store';
 }
 

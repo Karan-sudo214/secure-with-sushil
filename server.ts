@@ -66,6 +66,8 @@ import {
   getPracticeSettings,
   getSanitizedBackupSnapshot,
   getStorageMode,
+  initializeStoreDatabase,
+  flushStoreDatabase,
   hasAnyAdminUser,
   incrementLicPolicyEnquiry,
   linkAiSessionToLead,
@@ -1511,6 +1513,10 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 async function startServer() {
   const isProd = process.env['NODE_ENV'] === 'production';
 
+  // Establish Neon connectivity and restore the existing data snapshot before
+  // accepting requests. In production, missing/unreachable DB must fail closed.
+  await initializeStoreDatabase();
+
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1530,9 +1536,24 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Secure with Sushil server listening on http://localhost:${PORT}`);
   });
+
+  const shutdown = async (signal: string) => {
+    console.log(`Received ${signal}; flushing Neon persistence before shutdown.`);
+    server.close(async () => {
+      try {
+        await flushStoreDatabase();
+      } catch (error) {
+        console.error('Failed to flush Neon persistence during shutdown:', error);
+        process.exitCode = 1;
+      }
+      process.exit();
+    });
+  };
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+  process.once('SIGINT', () => void shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {
