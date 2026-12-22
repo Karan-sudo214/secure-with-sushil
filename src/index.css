@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, Cambria, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #060c18;
+  --color-navy-900: #081020;
+  --color-navy-800: #0e1a30;
+  --color-navy-700: #162642;
+  --color-gold-300: #dfc48c;
+  --color-gold-400: #c9a96e;
+  --color-gold-500: #a8884e;
+  --color-alabaster: #faf8f4;
+  --color-linen: #f1efea;
+  --color-ink: #162033;
+  --color-ink-muted: #526075;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #081020;
+    color: #162033;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #c9a96e;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-hairline {
+  background: linear-gradient(
+    90deg,
+    rgba(201, 169, 110, 0) 0%,
+    rgba(201, 169, 110, 0.55) 50%,
+    rgba(201, 169, 110, 0) 100%
+  );
+}
+
+.hero-atmosphere {
+  background:
+    radial-gradient(ellipse 65% 60% at 72% 45%, rgba(28, 52, 92, 0.52) 0%, rgba(8, 16, 32, 0) 70%),
+    radial-gradient(ellipse 40% 35% at 18% 20%, rgba(201, 169, 110, 0.08) 0%, rgba(8, 16, 32, 0) 70%),
+    linear-gradient(180deg, #060c18 0%, #081020 60%, #0b1528 100%);
+}
+
+/* Custom sleek scrollbar for drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 169, 110, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 169, 110, 0.6);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Secure with Sushil",
+  "description": "Financial protection, LIC and life insurance advisory, health insurance and mediclaim consultancy, and succession planning guidance for families in India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
