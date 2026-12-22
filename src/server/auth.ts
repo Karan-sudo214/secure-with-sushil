@@ -317,9 +317,14 @@ export interface AuthedRequest extends Request {
   adminSession?: SessionPayload;
 }
 
+function isAllowedAdminSession(session: SessionPayload | null): session is SessionPayload {
+  const allowedEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+  return Boolean(session && allowedEmail && session.email.toLowerCase() === allowedEmail);
+}
+
 export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
   const session = getSessionFromRequest(req);
-  if (!session) {
+  if (!isAllowedAdminSession(session)) {
     res.status(401).json({ error: 'Authentication required. Please sign in to the Advisor CRM.' });
     return;
   }
@@ -330,7 +335,7 @@ export function requireAdmin(req: AuthedRequest, res: Response, next: NextFuncti
 export function requireRole(...allowedRoles: StaffRole[]) {
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     const session = getSessionFromRequest(req);
-    if (!session) {
+    if (!isAllowedAdminSession(session)) {
       res.status(401).json({ error: 'Authentication required. Please sign in.' });
       return;
     }

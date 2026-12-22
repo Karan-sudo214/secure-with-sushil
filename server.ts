@@ -520,12 +520,14 @@ app.post('/api/ai/chat', rateLimit(25, 60_000), async (req, res) => {
 
 app.get('/api/auth/session', (req, res) => {
   const session = getSessionFromRequest(req);
+  const allowedAdminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+  const authorisedSession = session && allowedAdminEmail && session.email.toLowerCase() === allowedAdminEmail ? session : null;
   res.json({
-    authenticated: Boolean(session),
+    authenticated: Boolean(authorisedSession),
     needsSetup: !hasAnyAdminUser(),
     storageMode: getStorageMode(),
-    user: session
-      ? { id: session.userId, email: session.email, displayName: session.displayName, role: session.role }
+    user: authorisedSession
+      ? { id: authorisedSession.userId, email: authorisedSession.email, displayName: authorisedSession.displayName, role: authorisedSession.role }
       : null,
   });
 });
@@ -543,6 +545,15 @@ app.post('/api/auth/setup', rateLimit(10, 60_000), (req, res) => {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid setup fields.' });
+    return;
+  }
+  const allowedAdminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+  if (!allowedAdminEmail) {
+    res.status(503).json({ error: 'Administrator email allowlist is not configured.' });
+    return;
+  }
+  if (parsed.data.email.trim().toLowerCase() !== allowedAdminEmail) {
+    res.status(403).json({ error: 'This email address is not authorised to set up the administrator account.' });
     return;
   }
   const pwIssue = validatePasswordStrength(parsed.data.password);
@@ -592,6 +603,11 @@ app.post('/api/auth/login', rateLimit(15, 60_000), (req, res) => {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Enter a valid email and password.' });
+    return;
+  }
+  const allowedAdminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+  if (!allowedAdminEmail || parsed.data.email.trim().toLowerCase() !== allowedAdminEmail) {
+    res.status(401).json({ error: 'Invalid email or password.' });
     return;
   }
   const emailKey = `email:${parsed.data.email.toLowerCase()}`;
