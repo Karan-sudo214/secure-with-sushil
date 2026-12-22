@@ -683,16 +683,16 @@ app.get('/api/admin/events', requireAdmin, (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
-  res.write('event: connected\\ndata: {"connected":true}\\n\\n');
+  res.write('event: connected\ndata: {"connected":true}\n\n');
 
   const notify = () => {
     if (!res.writableEnded) {
-      res.write(`event: store-change\\ndata: {"updatedAt":"${new Date().toISOString()}"}\\n\\n`);
+      res.write(`event: store-change\ndata: {"updatedAt":"${new Date().toISOString()}"}\n\n`);
     }
   };
   const unsubscribe = subscribeStoreChanges(notify);
   const heartbeat = setInterval(() => {
-    if (!res.writableEnded) res.write(': keep-alive\\n\\n');
+    if (!res.writableEnded) res.write(': keep-alive\n\n');
   }, 25000);
 
   req.on('close', () => {
