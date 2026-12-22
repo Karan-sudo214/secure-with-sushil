@@ -107,6 +107,14 @@ export function LicAdminTab({
     void load();
   }, [load]);
 
+  useEffect(() => {
+    const refreshFromServer = () => {
+      void load();
+    };
+    window.addEventListener('admin-store-change', refreshFromServer);
+    return () => window.removeEventListener('admin-store-change', refreshFromServer);
+  }, [load]);
+
   const handleCheckSources = async () => {
     setChecking(true);
     onError('');
