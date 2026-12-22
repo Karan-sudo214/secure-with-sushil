@@ -194,6 +194,7 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
     const refresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
+        window.dispatchEvent(new Event('admin-store-change'));
         void loadAll();
       }, 180);
     };
