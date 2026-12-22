@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
 import crypto from 'node:crypto';
 import {
   DEFAULT_PRACTICE_SETTINGS,
@@ -167,6 +168,14 @@ function createInitialData(): StoreData {
   };
 }
 
+const storeEvents = new EventEmitter();
+storeEvents.setMaxListeners(0);
+
+export function subscribeStoreChanges(listener: () => void): () => void {
+  storeEvents.on('change', listener);
+  return () => storeEvents.off('change', listener);
+}
+
 let cachedData: StoreData | null = null;
 
 function ensureLoaded(): StoreData {
@@ -316,6 +325,7 @@ function persist(data: StoreData): void {
     const tmpPath = `${STORE_PATH}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
     fs.renameSync(tmpPath, STORE_PATH);
+    storeEvents.emit('change');
   } catch (err) {
     console.error('Failed to persist store file:', err);
   }

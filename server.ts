@@ -95,6 +95,7 @@ import {
   updateLead,
   updateLicReviewState,
   updatePracticeSettings,
+  subscribeStoreChanges,
   updateStaffUserAccess,
   updateUserPassword,
   upsertArticle,
@@ -672,6 +673,33 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 // ---------------- ADMIN CRM ROUTES (AUTH-PROTECTED) ----------------
+
+// Authenticated Server-Sent Events: notify open admin dashboards after any
+// successful store write. Event payloads contain no customer or staff data.
+app.get('/api/admin/events', requireAdmin, (req, res) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+  res.write('event: connected\ndata: {"connected":true}\n\n');
+
+  const notify = () => {
+    if (!res.writableEnded) {
+      res.write(`event: store-change\ndata: {"updatedAt":"${new Date().toISOString()}"}\n\n`);
+    }
+  };
+  const unsubscribe = subscribeStoreChanges(notify);
+  const heartbeat = setInterval(() => {
+    if (!res.writableEnded) res.write(': keep-alive\n\n');
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+  });
+});
 
 app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   res.json({
