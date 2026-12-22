@@ -184,6 +184,33 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
     if (authenticated) loadAll();
   }, [authenticated, loadAll]);
 
+  // Keep every open admin dashboard synchronized with server-side changes.
+  // SSE delivers updates immediately; a quiet polling fallback recovers if a
+  // proxy or browser temporarily drops the event stream.
+  useEffect(() => {
+    if (!authenticated) return;
+
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        void loadAll();
+      }, 180);
+    };
+
+    const events = new EventSource('/api/admin/events');
+    events.addEventListener('store-change', refresh);
+    const fallback = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadAll();
+    }, 45000);
+
+    return () => {
+      events.close();
+      window.clearInterval(fallback);
+      if (refreshTimer) clearTimeout(refreshTimer);
+    };
+  }, [authenticated, loadAll]);
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
