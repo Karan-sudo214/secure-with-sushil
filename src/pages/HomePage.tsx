@@ -55,8 +55,8 @@ export function HomePage({
     : '';
 
   const portraitSrc = settings.portraitUrl || MEDIA_ASSETS.advisorPortrait || MEDIA_ASSETS.studioDesk;
-  const featuredVideoTestimonial = testimonials.find((t) => Boolean(t.videoUrl));
-  const otherTestimonials = testimonials.filter((t) => t.id !== featuredVideoTestimonial?.id);
+  const videoTestimonials = testimonials.filter((t) => Boolean(t.videoUrl));
+  const textTestimonials = testimonials.filter((t) => !t.videoUrl);
 
   const handleQuickLead = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -774,62 +774,76 @@ export function HomePage({
             </div>
           ) : (
             <div className="mt-10 space-y-10">
-              {featuredVideoTestimonial && (
-                <div className="grid items-center gap-8 rounded-2xl border border-[#C9A96E]/30 bg-white p-6 sm:p-10 lg:grid-cols-12">
-                  <div className="mx-auto w-full max-w-[290px] lg:col-span-4">
-                    <div className="overflow-hidden rounded-xl border border-[#C9A96E]/35 bg-[#081020] shadow-lg">
-                      <video
-                        src={featuredVideoTestimonial.videoUrl}
-                        controls
-                        preload="metadata"
-                        playsInline
-                        aria-label={`Client story video from ${featuredVideoTestimonial.clientName}`}
-                        className="aspect-[9/16] w-full object-cover"
-                      />
-                    </div>
-                    <p className="mt-2.5 text-center text-[11px] text-[#526075]">
-                      Client story reel · Hindi with English captions
-                    </p>
-                  </div>
-
-                  <div className="space-y-6 lg:col-span-8 lg:pl-4">
-                    <div className="text-xs font-medium tracking-widest text-[#A8884E]">
-                      Featured Client Story · {featuredVideoTestimonial.serviceCategory}
-                    </div>
-                    <blockquote className="font-display text-xl leading-relaxed text-[#162033] sm:text-2xl">
-                      &ldquo;{featuredVideoTestimonial.quoteText}&rdquo;
-                    </blockquote>
-                    <div className="border-t border-[#162033]/12 pt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <div className="text-sm font-semibold text-[#162033]">
-                          {featuredVideoTestimonial.clientName}
+              {videoTestimonials.length > 0 && (
+                <div className="space-y-8">
+                  {videoTestimonials.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="grid items-center gap-8 rounded-2xl border border-[#C9A96E]/30 bg-white p-6 sm:p-10 lg:grid-cols-12"
+                    >
+                      <div
+                        className={`mx-auto w-full max-w-[290px] lg:col-span-4 ${
+                          idx % 2 === 1 ? 'lg:order-2' : ''
+                        }`}
+                      >
+                        <div className="overflow-hidden rounded-xl border border-[#C9A96E]/35 bg-[#081020] shadow-lg">
+                          <video
+                            src={item.videoUrl}
+                            controls
+                            preload="metadata"
+                            playsInline
+                            aria-label={`Client story video from ${item.clientName}`}
+                            className="aspect-[9/16] w-full object-cover"
+                          />
                         </div>
-                        <div className="text-xs text-[#526075]">
-                          {featuredVideoTestimonial.clientContext
-                            ? `${featuredVideoTestimonial.clientContext} · `
-                            : ''}
-                          Individual experience. Outcomes may vary.
+                        <p className="mt-2.5 text-center text-[11px] text-[#526075]">
+                          Client story reel · Hindi with English captions
+                        </p>
+                      </div>
+
+                      <div
+                        className={`space-y-6 lg:col-span-8 ${
+                          idx % 2 === 1 ? 'lg:order-1 lg:pr-4' : 'lg:pl-4'
+                        }`}
+                      >
+                        <div className="text-xs font-medium tracking-widest text-[#A8884E]">
+                          {idx === 0 ? 'Featured Client Story' : 'Client Story'} ·{' '}
+                          {item.serviceCategory}
+                        </div>
+                        <blockquote className="font-display text-xl leading-relaxed text-[#162033] sm:text-2xl">
+                          &ldquo;{item.quoteText}&rdquo;
+                        </blockquote>
+                        <div className="border-t border-[#162033]/12 pt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <div className="text-sm font-semibold text-[#162033]">
+                              {item.clientName}
+                            </div>
+                            <div className="text-xs text-[#526075]">
+                              {item.clientContext ? `${item.clientContext} · ` : ''}
+                              Individual experience. Outcomes may vary.
+                            </div>
+                          </div>
+                          {igUrl && (
+                            <a
+                              href={igUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E1A30] hover:text-[#A8884E]"
+                            >
+                              <Instagram className="h-4 w-4 text-[#A8884E]" />
+                              <span>Follow {igLabel}</span>
+                            </a>
+                          )}
                         </div>
                       </div>
-                      {igUrl && (
-                        <a
-                          href={igUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E1A30] hover:text-[#A8884E]"
-                        >
-                          <Instagram className="h-4 w-4 text-[#A8884E]" />
-                          <span>Follow {igLabel}</span>
-                        </a>
-                      )}
                     </div>
-                  </div>
+                  ))}
                 </div>
               )}
 
-              {otherTestimonials.length > 0 && (
+              {textTestimonials.length > 0 && (
                 <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                  {otherTestimonials.map((t) => (
+                  {textTestimonials.map((t) => (
                     <figure
                       key={t.id}
                       className="flex flex-col justify-between rounded-xl border border-[#162033]/10 bg-white p-8"

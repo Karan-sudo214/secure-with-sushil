@@ -71,6 +71,8 @@ export const MEDIA_ASSETS = {
   advisorPortrait: '/assets/aistudio/WhatsApp_Image_2026-12-06_at_21.23.42_7ad5cc34.jpeg',
   vinayTestimonialVideo:
     '/assets/aistudio/Secure_With_Sushil___Client_Story_Reel__1__91ee6c5f.mp4',
+  sanjayTestimonialVideo:
+    '/assets/aistudio/Secure_With_Sushil_-_Hero_Testimonial_Reel_95da8d7a.mp4',
   lifeFamily: '/src/assets/images/pillar_life_family_1797955644396.jpg',
   healthCalm: '/src/assets/images/pillar_health_calm_1797955643340.jpg',
   legacyDesk: '/src/assets/images/pillar_legacy_desk_1797955644526.jpg',
@@ -280,6 +282,19 @@ export const INITIAL_TESTIMONIALS: TestimonialRecord[] = [
     permissionDate: '2026-12-22',
     isPublished: true,
     createdAt: '2026-12-22T08:57:00.000Z',
+  },
+  {
+    id: 2,
+    clientName: 'Sanjay Chauhan',
+    clientContext: 'Delhi · Businessman · Client since 2011–12',
+    serviceCategory: 'Health & Mediclaim',
+    quoteText:
+      'I have been associated with Sushil Madan since 2011–12 for my family’s health insurance and mediclaim. Once, when the hospital made a paperwork error writing positive as negative, Sushil ji came from Noida at 10–10:30 at night, spoke directly with the insurer and hospital, and ensured I received every rupee. With the add-on he recommended, we later paid zero hospital bill.',
+    videoUrl: MEDIA_ASSETS.sanjayTestimonialVideo,
+    permissionVerified: true,
+    permissionDate: '2026-12-23',
+    isPublished: true,
+    createdAt: '2026-12-23T02:05:00.000Z',
   },
 ];
 

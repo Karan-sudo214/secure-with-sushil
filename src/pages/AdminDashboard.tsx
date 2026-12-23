@@ -111,10 +111,27 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
     setTimeout(() => setNotice(''), 3500);
   };
 
+  const readJsonSafe = async (res: Response): Promise<Record<string, any> | null> => {
+    const raw = await res.text();
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as Record<string, any>;
+    } catch {
+      return null;
+    }
+  };
+
   const checkSession = useCallback(async () => {
     try {
       const res = await fetch('/api/auth/session');
-      const data = await res.json();
+      const data = await readJsonSafe(res);
+      if (!data) {
+        setAuthenticated(false);
+        setAuthError(
+          `The backend API is not responding on this deployment (HTTP ${res.status}). Redeploy with the /api serverless route enabled.`,
+        );
+        return;
+      }
       setAuthenticated(Boolean(data.authenticated));
       setNeedsSetup(Boolean(data.needsSetup));
       if (data.user) {
@@ -131,6 +148,7 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
       }
     } catch {
       setAuthenticated(false);
+      setAuthError('Unable to reach the server API. Please check your deployment and try again.');
     } finally {
       setAuthChecked(true);
     }
@@ -224,7 +242,14 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
+      const data = await readJsonSafe(res);
+      if (!data) {
+        throw new Error(
+          res.status === 404
+            ? 'The backend API route (/api/auth/login) was not found on this deployment. Make sure vercel.json and api/index.ts are pushed and redeployed.'
+            : `Unexpected server response (HTTP ${res.status}). Please try again after checking server logs.`,
+        );
+      }
       if (!res.ok) throw new Error(data.error || 'Authentication failed.');
       setAuthenticated(true);
       setNeedsSetup(false);

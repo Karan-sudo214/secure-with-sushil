@@ -202,8 +202,16 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     }
     if (revokedJtis.has(parsed.jti)) return null;
     const live = activeSessions.get(parsed.jti);
-    if (!live) return null; // Enforces server-side revocation across restarts/logouts
-    return live;
+    if (live) return live;
+    // On serverless hosts (e.g. Vercel), requests can hit a different instance than sign-in.
+    // Accept cryptographically verified, unexpired, non-revoked tokens when SESSION_SECRET is set.
+    if (process.env['VERCEL'] && isSessionSecretConfigured()) {
+      return {
+        ...parsed,
+        role: normalizeRole(parsed.role),
+      };
+    }
+    return null; // Enforces server-side revocation across restarts/logouts on persistent hosts
   } catch {
     return null;
   }
