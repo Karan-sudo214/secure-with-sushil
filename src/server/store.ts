@@ -223,6 +223,10 @@ export async function initializeStoreDatabase(): Promise<void> {
         throw new Error('Existing Secure with Sushil database snapshot is invalid; refusing to overwrite it.');
       }
       cachedData = restored;
+      // Older Neon snapshots may contain only the first bundled client story.
+      if (ensureBundledTestimonials(cachedData)) {
+        console.log('Backfilled missing bundled client testimonial records.');
+      }
       console.log('Secure with Sushil data restored from Neon PostgreSQL.');
     } else {
       // First connection only: seed the new isolated Neon row from the current
@@ -237,6 +241,8 @@ export async function initializeStoreDatabase(): Promise<void> {
 
     databasePool = pool;
     databaseReady = true;
+    // Persist any one-time testimonial backfill to the active Neon store.
+    if (cachedData) enqueueDatabaseSnapshot(cachedData);
   } catch (error) {
     await pool.end().catch(() => undefined);
     throw error;
@@ -267,6 +273,25 @@ function enqueueDatabaseSnapshot(data: StoreData): void {
     .catch((error: unknown) => {
       console.error('Neon store persistence failed:', error instanceof Error ? error.message : String(error));
     });
+}
+
+function ensureBundledTestimonials(data: StoreData): boolean {
+  if (!Array.isArray(data.testimonials)) data.testimonials = [];
+  let changed = false;
+  for (const bundled of INITIAL_TESTIMONIALS) {
+    const alreadyPresent = data.testimonials.some(
+      (item) => item.videoUrl === bundled.videoUrl || item.clientName === bundled.clientName,
+    );
+    if (alreadyPresent) continue;
+    const nextId = Math.max(
+      data.nextIds.testimonials || 1,
+      ...data.testimonials.map((item) => item.id + 1),
+    );
+    data.testimonials.push({ ...bundled, id: nextId });
+    data.nextIds.testimonials = nextId + 1;
+    changed = true;
+  }
+  return changed;
 }
 
 function ensureLoaded(): StoreData {
@@ -322,15 +347,8 @@ function ensureLoaded(): StoreData {
           s.portraitUrl = DEFAULT_PRACTICE_SETTINGS.portraitUrl;
           dirty = true;
         }
-        // Seed real client video testimonial once when none exist yet
-        if (!Array.isArray(parsed.testimonials) || parsed.testimonials.length === 0) {
-          parsed.testimonials = INITIAL_TESTIMONIALS.map((t) => ({ ...t }));
-          parsed.nextIds.testimonials = Math.max(
-            parsed.nextIds.testimonials || 1,
-            INITIAL_TESTIMONIALS.length + 1,
-          );
-          dirty = true;
-        }
+        // Backfill bundled client stories individually for stores created before each video was added.
+        if (ensureBundledTestimonials(parsed)) dirty = true;
         if (!parsed.calculatorConfig) {
           parsed.calculatorConfig = {
             ...DEFAULT_CALCULATOR_CONFIG,
