@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import {
@@ -127,6 +128,7 @@ const defaultJsonParser = express.json({ limit: '1mb' });
 app.use((req, res, next) => {
   if (
     (req.path === '/api/admin/settings/portrait' && req.method === 'POST') ||
+    (req.path === '/api/admin/testimonials/video' && req.method === 'POST') ||
     (/^\/api\/admin\/lic-policies\/\d+\/brochure$/.test(req.path) && req.method === 'POST')
   ) {
     next();
@@ -202,6 +204,12 @@ const dataRequestSchema = z.object({
 
 const DATA_DIR = path.resolve(process.env['DATA_DIR'] || path.join(process.cwd(), 'data'));
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const TESTIMONIAL_UPLOAD_DIR = path.join(UPLOAD_DIR, 'testimonials');
+const TESTIMONIAL_VIDEO_TYPES: Record<string, { ext: string; mime: string }> = {
+  'video/mp4': { ext: 'mp4', mime: 'video/mp4' },
+  'video/webm': { ext: 'webm', mime: 'video/webm' },
+  'video/quicktime': { ext: 'mov', mime: 'video/quicktime' },
+};
 const PORTRAIT_MIME_EXT: Record<string, { ext: string; mime: string }> = {
   'image/jpeg': { ext: 'jpg', mime: 'image/jpeg' },
   'image/png': { ext: 'png', mime: 'image/png' },
@@ -256,6 +264,24 @@ function clearStoredPortraits(): void {
 }
 
 const isSafePortraitUrl = isSafeHttpUrlOrRelative;
+
+app.get('/api/public/testimonial-video/:filename', (req, res) => {
+  const filename = String(req.params.filename || '');
+  if (!/^testimonial-[a-f0-9-]+\.(?:mp4|webm|mov)$/.test(filename)) {
+    res.status(404).json({ error: 'Video not found.' });
+    return;
+  }
+  const filePath = path.resolve(TESTIMONIAL_UPLOAD_DIR, filename);
+  if (!filePath.startsWith(TESTIMONIAL_UPLOAD_DIR + path.sep) || !fs.existsSync(filePath)) {
+    res.status(404).json({ error: 'Video not found.' });
+    return;
+  }
+  const ext = path.extname(filename).slice(1);
+  const mime = ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'video/mp4';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(filePath);
+});
 
 app.get('/api/public/bootstrap', (_req, res) => {
   res.json({
@@ -910,6 +936,46 @@ app.post('/api/admin/testimonials', requireAdmin, (req, res) => {
       .json({ error: err instanceof Error ? err.message : 'Unable to save testimonial.' });
   }
 });
+
+app.post(
+  '/api/admin/testimonials/video',
+  requireRole('super_admin', 'admin'),
+  express.raw({ type: ['video/mp4', 'video/webm', 'video/quicktime'], limit: '100mb' }),
+  (req: AuthedRequest, res) => {
+    const mime = String(req.headers['content-type'] || '').split(';')[0]?.trim().toLowerCase();
+    const info = TESTIMONIAL_VIDEO_TYPES[mime];
+    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!info || buffer.length < 16 || buffer.length > 100 * 1024 * 1024) {
+      res.status(400).json({ error: 'Choose an MP4, WebM, or MOV video smaller than 100 MB.' });
+      return;
+    }
+    const validSignature = info.ext === 'webm'
+      ? buffer.subarray(0, 4).toString('hex') === '1a45dfa3'
+      : buffer.subarray(4, 8).toString('ascii') === 'ftyp';
+    if (!validSignature) {
+      res.status(400).json({ error: 'The uploaded file does not match a supported video format.' });
+      return;
+    }
+    fs.mkdirSync(TESTIMONIAL_UPLOAD_DIR, { recursive: true });
+    const filename = `testimonial-${crypto.randomUUID()}.${info.ext}`;
+    const targetPath = path.resolve(TESTIMONIAL_UPLOAD_DIR, filename);
+    if (!targetPath.startsWith(TESTIMONIAL_UPLOAD_DIR + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload destination.' });
+      return;
+    }
+    fs.writeFileSync(targetPath, buffer, { flag: 'wx' });
+    const videoUrl = `/api/public/testimonial-video/${filename}`;
+    recordSecurityEvent({
+      type: 'admin_action',
+      severity: 'info',
+      actorEmail: req.adminSession?.email || 'unknown',
+      actorRole: req.adminSession?.role || 'unknown',
+      ip: getClientIp(req),
+      summary: `Uploaded testimonial video ${filename}.`,
+    });
+    res.status(201).json({ videoUrl });
+  },
+);
 
 app.delete('/api/admin/testimonials/:id', requireRole('super_admin', 'admin'), (req: AuthedRequest, res) => {
   const ok = deleteTestimonial(Number(req.params.id));
