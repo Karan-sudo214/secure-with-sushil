@@ -92,6 +92,8 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
   const [notice, setNotice] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
   const [portraitBusy, setPortraitBusy] = useState(false);
+  const [testimonialVideoFile, setTestimonialVideoFile] = useState<File | null>(null);
+  const [testimonialVideoBusy, setTestimonialVideoBusy] = useState(false);
 
   // Filters & drawers
   const [leadSearch, setLeadSearch] = useState('');
@@ -364,31 +366,50 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
 
   const saveTestimonial = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTestimonial) return;
+    if (!editingTestimonial || testimonialVideoBusy) return;
     setErrorBanner('');
-    const res = await fetch('/api/admin/testimonials', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: editingTestimonial.id,
-        clientName: editingTestimonial.clientName || '',
-        clientContext: editingTestimonial.clientContext || '',
-        quoteText: editingTestimonial.quoteText || '',
-        serviceCategory: editingTestimonial.serviceCategory || ADVISORY_TOPICS[0],
-        permissionVerified: Boolean(editingTestimonial.permissionVerified),
-        permissionDate: editingTestimonial.permissionDate || '',
-        isPublished: Boolean(editingTestimonial.isPublished),
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErrorBanner(data.error || 'Could not save testimonial.');
-      return;
+    setTestimonialVideoBusy(true);
+    try {
+      let videoUrl = editingTestimonial.videoUrl || '';
+      if (testimonialVideoFile) {
+        const uploadRes = await fetch('/api/admin/testimonials/video', {
+          method: 'POST',
+          headers: { 'Content-Type': testimonialVideoFile.type },
+          body: testimonialVideoFile,
+        });
+        const uploadData = await readJsonSafe(uploadRes);
+        if (!uploadRes.ok || !uploadData?.videoUrl) {
+          throw new Error(String(uploadData?.error || 'Could not upload testimonial video.'));
+        }
+        videoUrl = String(uploadData.videoUrl);
+      }
+      const res = await fetch('/api/admin/testimonials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingTestimonial.id,
+          clientName: editingTestimonial.clientName || '',
+          clientContext: editingTestimonial.clientContext || '',
+          quoteText: editingTestimonial.quoteText || '',
+          serviceCategory: editingTestimonial.serviceCategory || ADVISORY_TOPICS[0],
+          videoUrl,
+          permissionVerified: Boolean(editingTestimonial.permissionVerified),
+          permissionDate: editingTestimonial.permissionDate || '',
+          isPublished: Boolean(editingTestimonial.isPublished),
+        }),
+      });
+      const data = await readJsonSafe(res);
+      if (!res.ok) throw new Error(String(data?.error || 'Could not save testimonial.'));
+      setEditingTestimonial(null);
+      setTestimonialVideoFile(null);
+      flash('Testimonial saved. Video uploaded and website updated.');
+      loadAll();
+      onSettingsChanged();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Could not save testimonial.');
+    } finally {
+      setTestimonialVideoBusy(false);
     }
-    setEditingTestimonial(null);
-    flash('Testimonial record saved.');
-    loadAll();
-    onSettingsChanged();
   };
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -1219,7 +1240,8 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
                 </p>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setTestimonialVideoFile(null);
                     setEditingTestimonial({
                       clientName: '',
                       clientContext: '',
@@ -1228,8 +1250,8 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
                       permissionVerified: false,
                       permissionDate: '',
                       isPublished: false,
-                    })
-                  }
+                    });
+                  }}
                   className="shrink-0 rounded-md bg-[#081020] px-4 py-2 text-xs font-medium text-[#FAF8F4]"
                 >
                   Add Testimonial
@@ -1273,6 +1295,32 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
                     }
                     className="w-full rounded-md border border-[#162033]/20 px-3 py-2 text-sm"
                   />
+                  <div className="rounded-lg border border-dashed border-[#C9A96E]/70 bg-[#FAF8F4] p-4">
+                    <label className="mb-2 block text-xs font-semibold text-[#162033]">Client testimonial video</label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        e.target.value = '';
+                        if (!file) return;
+                        if (!['video/mp4', 'video/webm', 'video/quicktime'].includes(file.type)) {
+                          setErrorBanner('Choose an MP4, WebM, or MOV video.');
+                          return;
+                        }
+                        if (file.size > 100 * 1024 * 1024) {
+                          setErrorBanner('Please choose a video smaller than 100 MB.');
+                          return;
+                        }
+                        setErrorBanner('');
+                        setTestimonialVideoFile(file);
+                      }}
+                      className="block w-full text-xs text-[#526075] file:mr-3 file:rounded-md file:border-0 file:bg-[#081020] file:px-3 file:py-2 file:text-xs file:font-medium file:text-white"
+                    />
+                    <p className="mt-2 text-[11px] text-[#526075]">MP4, WebM, or MOV · maximum 100 MB. The video is uploaded securely when you save the testimonial.</p>
+                    {testimonialVideoFile && <p className="mt-2 text-xs text-[#162033]">Selected: {testimonialVideoFile.name}</p>}
+                    {!testimonialVideoFile && editingTestimonial.videoUrl && <p className="mt-2 text-xs text-[#526075]">A video is already attached to this testimonial.</p>}
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <select
                       value={editingTestimonial.serviceCategory || ADVISORY_TOPICS[0]}
@@ -1335,11 +1383,11 @@ export function AdminDashboard({ onBackToSite, onSettingsChanged }: AdminDashboa
                       type="submit"
                       className="rounded-md bg-[#C9A96E] px-5 py-2.5 text-xs font-semibold text-[#081020]"
                     >
-                      Save
+                      {testimonialVideoBusy ? 'Uploading & saving…' : 'Save testimonial'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingTestimonial(null)}
+                      onClick={() => { setEditingTestimonial(null); setTestimonialVideoFile(null); }}
                       className="text-xs text-[#526075]"
                     >
                       Cancel
