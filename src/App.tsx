@@ -3,6 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import {
   DEFAULT_PRACTICE_SETTINGS,
   INITIAL_ARTICLES,
+  INITIAL_TESTIMONIALS,
   type ArticleRecord,
   type PracticeSettings,
   type RouteId,
@@ -114,7 +115,7 @@ export default function App() {
   const [conciergeOpen, setConciergeOpen] = useState(false);
   const [settings, setSettings] = useState<PracticeSettings>(DEFAULT_PRACTICE_SETTINGS);
   const [articles, setArticles] = useState<ArticleRecord[]>(INITIAL_ARTICLES);
-  const [testimonials, setTestimonials] = useState<TestimonialRecord[]>([]);
+  const [testimonials, setTestimonials] = useState<TestimonialRecord[]>(INITIAL_TESTIMONIALS);
   const [calculatorConfig, setCalculatorConfig] = useState<CalculatorConfig>(
     DEFAULT_CALCULATOR_CONFIG,
   );
@@ -128,7 +129,10 @@ export default function App() {
       const data = await res.json();
       if (data.settings) setSettings(data.settings);
       if (Array.isArray(data.articles)) setArticles(data.articles);
-      if (Array.isArray(data.testimonials)) setTestimonials(data.testimonials);
+      // Keep the verified, bundled client stories visible when the database has no records yet.
+      if (Array.isArray(data.testimonials) && data.testimonials.length > 0) {
+        setTestimonials(data.testimonials);
+      }
       if (data.calculatorConfig) setCalculatorConfig(data.calculatorConfig);
       if (Array.isArray(data.licPolicies)) setLicPolicies(data.licPolicies);
     } catch {
