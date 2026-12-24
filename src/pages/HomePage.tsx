@@ -464,9 +464,7 @@ export function HomePage({
                 LIC Policy Hub — Latest Plans
               </h2>
               <p className="text-sm leading-relaxed text-slate-300">
-                Discover 2026 and recent LIC launches with verified Plan Numbers, UINs, last
-                verification dates, plain-English limitations, Smart Policy Finder, and 3-plan
-                comparison.
+                Discover recent LIC plans with verified numbers, transparent policy limitations, and a simple 3-plan comparison.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-4">
