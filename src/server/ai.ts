@@ -47,7 +47,7 @@ const TOTAL_MS = 45_000;
 function getModels(): string[] {
   // Free-only routing: never fall back to a paid model when the account has no credits.
   // OpenRouter's free router selects an available free text model per request.
-  return ['openrouter/free'];
+  return ['google/gemma-4-31b-it:free', 'openrouter/free'];
 }
 
 async function streamModel(
@@ -74,7 +74,7 @@ async function streamModel(
         model,
         messages,
         temperature: 0.2,
-        max_tokens: 500,
+        max_tokens: 900,
         stream: true,
         provider: { allow_fallbacks: true },
       }),
