@@ -28,7 +28,7 @@ function getClient(): GoogleGenAI | null {
     apiKey,
     httpOptions: {
       headers: { 'User-Agent': 'secure-with-sushil-chat' },
-      timeout: 22_000,
+      timeout: 12_000,
       retryOptions: { attempts: 2 },
     },
   });

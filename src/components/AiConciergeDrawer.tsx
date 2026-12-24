@@ -96,7 +96,7 @@ export function AiConciergeDrawer({
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 48_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -380,7 +380,7 @@ export function AiConciergeDrawer({
           )}
 
           {error && (
-            <div className="rounded-lg border border-red-400/35 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-200">
+            <div className="rounded-lg border border-[#C9A96E]/25 bg-[#12203A] px-3.5 py-2.5 text-xs text-[#DFC48C]">
               {error}
             </div>
           )}
