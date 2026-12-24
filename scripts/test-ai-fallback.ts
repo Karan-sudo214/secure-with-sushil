@@ -4,7 +4,7 @@ import { runConciergeTurn } from '../src/server/ai.ts';
 // Exercise the deterministic safe fallback without contacting a paid AI provider.
 process.env['GEMINI_API_KEY'] = '';
 process.env['GOOGLE_API_KEY'] = '';
-process.env['gemini_key'] = '';
+process.env['gemini_key'] = '';\nprocess.env['OPENROUTER_API_KEY'] = '';\nprocess.env['chatbot_key'] = '';
 
 async function main() {
   const waitingPeriod = await runConciergeTurn([], 'What is a mediclaim waiting period?');
@@ -18,9 +18,30 @@ async function main() {
   assert.equal(nominee.detectedTopic, 'Inheritance & Succession');
   assert.match(nominee.reply, /legal heir/i);
 
+  // Simulate a provider returning an unsafe numeric waiting-period estimate.
+  const originalFetch = globalThis.fetch;
+  process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        choices: [{ message: { content: 'A waiting period is a set-off time. Some plans require 3–6 months before you can file a claim.' } }],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )) as typeof fetch;
+
+  try {
+    const guarded = await runConciergeTurn([], 'What is a mediclaim waiting period?');
+    assert.equal(guarded.degraded, true);
+    assert.match(guarded.reply, /policy wording/i);
+    assert.doesNotMatch(guarded.reply, /\\b\\d+\\s*(?:days?|weeks?|months?|years?)\\b/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+    process.env['OPENROUTER_API_KEY'] = '';
+  }
+
   console.log('PASS: AI fallback returns safe mediclaim guidance without a provider key');
-  console.log('PASS: AI fallback returns safe nominee guidance without a provider key');
-  console.log('\nALL 2 AI fallback tests passed.');
+  console.log('PASS: AI fallback returns safe nominee guidance without a provider key');\n  console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
+  console.log('\nALL 3 AI fallback tests passed.');
 }
 
 main().catch((error) => {
