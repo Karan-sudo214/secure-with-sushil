@@ -118,7 +118,32 @@ import { runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
+let appReady = false;
 app.disable('x-powered-by');
+
+// Lightweight health endpoints. Readiness only becomes true after Neon has
+// restored the application snapshot, so Render never routes traffic to a
+// process that is listening but cannot safely serve application requests.
+app.get('/healthz', (_req, res) => {
+  res.status(appReady ? 200 : 503).json({
+    status: appReady ? 'ok' : 'starting',
+    service: 'secure-with-sushil',
+    timestamp: new Date().toISOString(),
+  });
+});
+app.get('/readyz', (_req, res) => {
+  res.status(appReady ? 200 : 503).json({ ready: appReady });
+});
+
+// Fail fast with a retryable response while the database is initializing.
+app.use((req, res, next) => {
+  if (appReady || req.path === '/healthz' || req.path === '/readyz') {
+    next();
+    return;
+  }
+  res.setHeader('Retry-After', '5');
+  res.status(503).json({ error: 'The service is starting. Please retry shortly.' });
+});
 app.set('trust proxy', Number(process.env['TRUST_PROXY'] || 1));
 app.use(applySecurityHeaders);
 app.use(strictCors);
@@ -1595,10 +1620,6 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 async function startServer() {
   const isProd = process.env['NODE_ENV'] === 'production';
 
-  // Establish Neon connectivity and restore the existing data snapshot before
-  // accepting requests. In production, missing/unreachable DB must fail closed.
-  await initializeStoreDatabase();
-
   if (!isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -1607,10 +1628,15 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, {
+      maxAge: '1h',
+      etag: true,
+      immutable: false,
+    }));
     app.get('*', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache');
         res.sendFile(indexFile);
       } else {
         res.status(404).send('Build output not found. Run npm run build first.');
@@ -1618,11 +1644,14 @@ async function startServer() {
     });
   }
 
+  // Bind the HTTP port before opening Neon. This lets the platform probe the
+  // process immediately; /healthz remains 503 until the database is ready.
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Secure with Sushil server listening on http://localhost:${PORT}`);
+    console.log(`Secure with Sushil server listening on 0.0.0.0:${PORT}`);
   });
 
   const shutdown = async (signal: string) => {
+    appReady = false;
     console.log(`Received ${signal}; flushing Neon persistence before shutdown.`);
     server.close(async () => {
       try {
@@ -1636,6 +1665,28 @@ async function startServer() {
   };
   process.once('SIGTERM', () => void shutdown('SIGTERM'));
   process.once('SIGINT', () => void shutdown('SIGINT'));
+
+  // Retry transient Neon connection failures with bounded exponential
+  // backoff instead of exiting immediately on a brief database/network blip.
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await initializeStoreDatabase();
+      appReady = true;
+      console.log('Secure with Sushil is ready; Neon PostgreSQL is connected.');
+      return;
+    } catch (error) {
+      console.error(
+        `Neon initialization attempt ${attempt}/${maxAttempts} failed:`,
+        redactSensitiveText(error instanceof Error ? error.message : String(error)),
+      );
+      if (attempt === maxAttempts) {
+        console.error('Database initialization failed; exiting so Render can restart the unhealthy instance.');
+        process.exit(1);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
+    }
+  }
 }
 
 startServer().catch((err) => {
