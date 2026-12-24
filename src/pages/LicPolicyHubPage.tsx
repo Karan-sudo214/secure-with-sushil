@@ -32,7 +32,7 @@ import {
   type UtmParams,
 } from '../shared/types.ts';
 import { formatINR } from '../shared/calculators.ts';
-import { LicScene3D } from '../components/LicScene3D.tsx';
+import { LicScene3D } from '../components/LazyScenes.tsx';
 import { LicPolicyDetailModal } from '../components/LicPolicyDetailModal.tsx';
 import { ConsentFormFields } from '../components/ConsentFormFields.tsx';
 

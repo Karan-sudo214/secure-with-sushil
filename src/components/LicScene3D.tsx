@@ -1,3 +1,4 @@
+import { watchVisibility } from '../lib/visibility.ts';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -141,9 +142,10 @@ export function LicScene3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(container.clientWidth || 320, container.clientHeight || 220);
     container.appendChild(renderer.domElement);
+    const view = watchVisibility(container);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
@@ -299,7 +301,7 @@ export function LicScene3D({
         root.rotation.y = Math.sin(elapsed * 0.3) * 0.15;
       }
 
-      renderer.render(scene, camera);
+      if (view.isVisible()) renderer.render(scene, camera);
 
       if (isSoftwareGl) {
         setTimeout(() => {
@@ -336,6 +338,7 @@ export function LicScene3D({
       renderer.domElement.removeEventListener('webglcontextlost', onLost);
       envTex.dispose();
       pmrem.dispose();
+      view.stop();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

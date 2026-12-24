@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Instagram, MessageCircle } from 'lucide-react';
 import {
   ADVISORY_TOPICS,
@@ -13,7 +12,7 @@ import {
   type TestimonialRecord,
   type UtmParams,
 } from '../shared/types.ts';
-import { HeroSculpture3D } from '../components/HeroSculpture3D.tsx';
+import { HeroSculpture3D } from '../components/LazyScenes.tsx';
 import { ConsentFormFields } from '../components/ConsentFormFields.tsx';
 
 interface HomePageProps {
@@ -101,12 +100,7 @@ export function HomePage({
       {/* 1. Cinematic 3D Midnight Navy Hero */}
       <section className="hero-atmosphere relative text-[#FAF8F4]">
         <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:py-16">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-7 lg:col-span-6"
-          >
+          <div className="page-enter space-y-7 lg:col-span-6">
             <p className="text-xs font-medium tracking-widest text-[#DFC48C]">
               Family Protection &amp; Insurance Advisory · {settings.city}
             </p>
@@ -163,7 +157,7 @@ export function HomePage({
                 </a>
               )}
             </div>
-          </motion.div>
+          </div>
 
           <div className="relative h-[320px] sm:h-[400px] lg:col-span-6 lg:h-[520px]">
             <HeroSculpture3D />
@@ -313,6 +307,8 @@ export function HomePage({
               <div className="aspect-[16/9] w-full overflow-hidden bg-[#0E1A30]">
                 <img
                   src={MEDIA_ASSETS.lifeFamily}
+                  loading="lazy"
+                  decoding="async"
                   alt="Modern Indian family residence glowing calmly at twilight"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -345,6 +341,8 @@ export function HomePage({
               <div className="aspect-[4/3] w-full overflow-hidden bg-[#E9E6DF]">
                 <img
                   src={MEDIA_ASSETS.healthCalm}
+                  loading="lazy"
+                  decoding="async"
                   alt="Serene sunlit architectural courtyard representing family calm and care"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -377,6 +375,8 @@ export function HomePage({
               <div className="aspect-[4/3] w-full overflow-hidden bg-[#EAE6DE]">
                 <img
                   src={MEDIA_ASSETS.legacyDesk}
+                  loading="lazy"
+                  decoding="async"
                   alt="Archival linen folders and brass paperweight on travertine stone"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -409,6 +409,8 @@ export function HomePage({
               <div className="aspect-[16/9] w-full overflow-hidden bg-[#0E1A30]">
                 <img
                   src={MEDIA_ASSETS.knowledgeLibrary}
+                  loading="lazy"
+                  decoding="async"
                   alt="Private midnight navy study representing disciplined long-term planning"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"

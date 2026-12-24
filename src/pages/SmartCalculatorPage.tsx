@@ -35,7 +35,7 @@ import {
   type RouteId,
   type UtmParams,
 } from '../shared/types.ts';
-import { CalculatorScene3D } from '../components/CalculatorScene3D.tsx';
+import { CalculatorScene3D } from '../components/LazyScenes.tsx';
 import {
   HealthCoverageInputs,
   HealthCoverageResults,
@@ -48,7 +48,6 @@ import {
   PolicyComparisonTool,
 } from '../components/CalculatorModules.tsx';
 import { ConsentFormFields } from '../components/ConsentFormFields.tsx';
-import { downloadCalculationPdf } from '../lib/pdfReport.ts';
 
 interface SmartCalculatorPageProps {
   settings: PracticeSettings;
@@ -296,7 +295,9 @@ export function SmartCalculatorPage({
     calculatorConfig,
   ]);
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
+    // The PDF library is only downloaded when someone asks for a report.
+    const { downloadCalculationPdf } = await import('../lib/pdfReport.ts');
     logEvent(tab, 'pdf_download', activeMeta.gapBand);
     logEvent(tab, 'completed', activeMeta.gapBand);
 

@@ -1,4 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import {
+  lazy,
+  startTransition,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { MessageCircle } from 'lucide-react';
 import {
   DEFAULT_PRACTICE_SETTINGS,
@@ -20,24 +29,32 @@ import {
 } from './shared/licPolicies.ts';
 import { MobileActionBar, SiteFooter, SiteHeader } from './components/SiteChrome.tsx';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer.tsx';
+import { HomePage } from './pages/HomePage.tsx';
 
-// Route-level code splitting keeps the first page load small. Less-used pages,
-// calculators and the admin workspace are downloaded only when visitors open them.
-const HomePage = lazy(() => import('./pages/HomePage.tsx').then((m) => ({ default: m.HomePage })));
-const AboutPage = lazy(() => import('./pages/AdvisoryPages.tsx').then((m) => ({ default: m.AboutPage })));
-const FinancialPlanningPage = lazy(() => import('./pages/AdvisoryPages.tsx').then((m) => ({ default: m.FinancialPlanningPage })));
-const HealthInsurancePage = lazy(() => import('./pages/AdvisoryPages.tsx').then((m) => ({ default: m.HealthInsurancePage })));
-const LifeInsurancePage = lazy(() => import('./pages/AdvisoryPages.tsx').then((m) => ({ default: m.LifeInsurancePage })));
-const SuccessionPlanningPage = lazy(() => import('./pages/AdvisoryPages.tsx').then((m) => ({ default: m.SuccessionPlanningPage })));
-const KnowledgePage = lazy(() => import('./pages/KnowledgePage.tsx').then((m) => ({ default: m.KnowledgePage })));
-const BookConsultationPage = lazy(() => import('./pages/ConversionPages.tsx').then((m) => ({ default: m.BookConsultationPage })));
-const ContactPage = lazy(() => import('./pages/ConversionPages.tsx').then((m) => ({ default: m.ContactPage })));
-const SmartCalculatorPage = lazy(() => import('./pages/SmartCalculatorPage.tsx').then((m) => ({ default: m.SmartCalculatorPage })));
-const LicPolicyHubPage = lazy(() => import('./pages/LicPolicyHubPage.tsx').then((m) => ({ default: m.LicPolicyHubPage })));
-const DataRightsPage = lazy(() => import('./pages/CompliancePages.tsx').then((m) => ({ default: m.DataRightsPage })));
-const DisclosuresPage = lazy(() => import('./pages/CompliancePages.tsx').then((m) => ({ default: m.DisclosuresPage })));
-const PrivacyNoticePage = lazy(() => import('./pages/CompliancePages.tsx').then((m) => ({ default: m.PrivacyNoticePage })));
-const TermsPage = lazy(() => import('./pages/CompliancePages.tsx').then((m) => ({ default: m.TermsPage })));
+// Route-level code splitting keeps the first page load small. The other public
+// pages are fetched in the background afterwards so switching to them is instant.
+const loadAdvisory = () => import('./pages/AdvisoryPages.tsx');
+const loadKnowledge = () => import('./pages/KnowledgePage.tsx');
+const loadConversion = () => import('./pages/ConversionPages.tsx');
+const loadCalculator = () => import('./pages/SmartCalculatorPage.tsx');
+const loadLicHub = () => import('./pages/LicPolicyHubPage.tsx');
+const loadCompliance = () => import('./pages/CompliancePages.tsx');
+const PRELOAD = [loadAdvisory, loadLicHub, loadCalculator, loadKnowledge, loadConversion, loadCompliance];
+
+const AboutPage = lazy(() => loadAdvisory().then((m) => ({ default: m.AboutPage })));
+const FinancialPlanningPage = lazy(() => loadAdvisory().then((m) => ({ default: m.FinancialPlanningPage })));
+const HealthInsurancePage = lazy(() => loadAdvisory().then((m) => ({ default: m.HealthInsurancePage })));
+const LifeInsurancePage = lazy(() => loadAdvisory().then((m) => ({ default: m.LifeInsurancePage })));
+const SuccessionPlanningPage = lazy(() => loadAdvisory().then((m) => ({ default: m.SuccessionPlanningPage })));
+const KnowledgePage = lazy(() => loadKnowledge().then((m) => ({ default: m.KnowledgePage })));
+const BookConsultationPage = lazy(() => loadConversion().then((m) => ({ default: m.BookConsultationPage })));
+const ContactPage = lazy(() => loadConversion().then((m) => ({ default: m.ContactPage })));
+const SmartCalculatorPage = lazy(() => loadCalculator().then((m) => ({ default: m.SmartCalculatorPage })));
+const LicPolicyHubPage = lazy(() => loadLicHub().then((m) => ({ default: m.LicPolicyHubPage })));
+const DataRightsPage = lazy(() => loadCompliance().then((m) => ({ default: m.DataRightsPage })));
+const DisclosuresPage = lazy(() => loadCompliance().then((m) => ({ default: m.DisclosuresPage })));
+const PrivacyNoticePage = lazy(() => loadCompliance().then((m) => ({ default: m.PrivacyNoticePage })));
+const TermsPage = lazy(() => loadCompliance().then((m) => ({ default: m.TermsPage })));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.tsx').then((m) => ({ default: m.AdminDashboard })));
 
 const PATH_TO_ROUTE: Record<string, RouteId> = {
@@ -145,19 +162,39 @@ export default function App() {
   }, [refreshBootstrap]);
 
   useEffect(() => {
-    const onPop = () => setRoute(readInitialRoute());
+    const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    const id = window.setTimeout(() => PRELOAD.forEach((load) => void load().catch(() => {})), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // Scroll to the top only once the new page is on screen, not while the old one is.
+  const scrollPending = useRef(false);
+  useLayoutEffect(() => {
+    if (!scrollPending.current) return;
+    scrollPending.current = false;
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [route, articleSlug]);
+
+  useEffect(() => {
+    const onPop = () => startTransition(() => setRoute(readInitialRoute()));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const navigate = useCallback((next: RouteId, slug?: string) => {
-    setRoute(next);
-    setArticleSlug(slug || null);
+    scrollPending.current = true;
+    // A transition keeps the current page visible until the next one is ready.
+    startTransition(() => {
+      setRoute(next);
+      setArticleSlug(slug || null);
+    });
     const nextPath = ROUTE_TO_PATH[next] || '/';
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, '', nextPath);
+    } else if (!slug) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   if (route === 'admin') {
@@ -179,6 +216,7 @@ export default function App() {
 
       <main className="flex-1">
         <Suspense fallback={<div className="min-h-[50vh] grid place-items-center bg-[#081020] text-[#DFC48C] text-sm">Loading page…</div>}>
+        <div key={route} className="page-enter">
         {route === 'home' && (
           <HomePage
             settings={settings}
@@ -258,6 +296,7 @@ export default function App() {
         {route === 'terms' && <TermsPage settings={settings} onNavigate={navigate} />}
         {route === 'disclosures' && <DisclosuresPage settings={settings} onNavigate={navigate} />}
         {route === 'data-rights' && <DataRightsPage settings={settings} onNavigate={navigate} />}
+        </div>
         </Suspense>
       </main>
 
