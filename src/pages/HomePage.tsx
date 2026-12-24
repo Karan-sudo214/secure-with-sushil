@@ -388,7 +388,7 @@ export function HomePage({
             <button
               type="button"
               onClick={() => onNavigate('planning')}
-              className="group flex flex-col overflow-hidden rounded-xl border border-[#162033]/10 bg-[#081020] text-left transition-colors hover:border-[#C9A96E]/70 lg:col-span-7"
+              className="group flex flex-col overflow-hidden rounded-xl border border-[#162033]/10 bg-white text-left transition-colors hover:border-[#C9A96E]/70 lg:col-span-7"
             >
               <div className="aspect-[16/9] w-full overflow-hidden bg-[#0E1A30]">
                 <img
@@ -400,18 +400,18 @@ export function HomePage({
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </div>
-              <div className="flex flex-1 flex-col justify-between p-7 sm:p-8 text-[#FAF8F4]">
+              <div className="flex flex-1 flex-col justify-between p-7 sm:p-8 text-[#162033]">
                 <div>
-                  <p className="text-xs font-medium text-[#DFC48C]">04 · Life-Stage Structure</p>
+                  <p className="text-xs font-medium text-[#755B29]">04 · Life-Stage Structure</p>
                   <h3 className="mt-2 font-display text-2xl font-normal text-[#FAF8F4]">
                     Financial Protection &amp; Planning
                   </h3>
-                  <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-slate-300">
+                  <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-[#526075]">
                     Step-by-step protection readiness across career growth, home loans, children&apos;s
                     education, and retirement transitions.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#DFC48C] group-hover:text-white">
+                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#DFC48C] group-hover:text-[#755B29]">
                   <span>Explore financial planning</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
