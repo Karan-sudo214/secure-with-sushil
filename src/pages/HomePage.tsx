@@ -128,7 +128,7 @@ export function HomePage({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 border-b border-white/30 pb-1 text-sm font-medium text-[#FAF8F4] transition-colors hover:border-[#C9A96E] hover:text-[#DFC48C]"
+                  className="inline-flex items-center gap-2 rounded-md border border-white/35 px-6 py-3.5 text-sm font-medium text-[#FAF8F4] transition-colors hover:border-[#DFC48C] hover:bg-white/[0.05]"
                 >
                   <MessageCircle className="h-4 w-4 text-[#C9A96E]" />
                   <span>Ask on WhatsApp</span>
