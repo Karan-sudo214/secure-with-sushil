@@ -603,7 +603,22 @@ app.post('/api/ai/chat', rateLimit(25, 60_000), async (req, res) => {
       return;
     }
     const history = session.messages.map((m) => ({ role: m.role, content: m.content }));
-    const result = await runConciergeTurn(history, parsed.data.message);
+    const wantsStream = Boolean(req.headers.accept?.includes('text/event-stream'));
+    const send = (event: object) => {
+      if (!res.headersSent) {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+      }
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    };
+    const result = await runConciergeTurn(
+      history,
+      parsed.data.message,
+      wantsStream ? (delta) => send({ delta }) : undefined,
+    );
     appendAiTurn(
       parsed.data.sessionId,
       parsed.data.message,
@@ -611,9 +626,18 @@ app.post('/api/ai/chat', rateLimit(25, 60_000), async (req, res) => {
       result.detectedTopic,
       result.escalationNeeded,
     );
-    res.json(result);
+    if (wantsStream) {
+      send({ done: result });
+      res.end();
+    } else {
+      res.json(result);
+    }
   } catch (err) {
     console.error('AI concierge error:', redactSensitiveText(err instanceof Error ? err.message : String(err)));
+    if (res.headersSent) {
+      res.end();
+      return;
+    }
     res.status(502).json({
       error: 'Unable to reach the assistant right now. Please try booking a consultation instead.',
     });

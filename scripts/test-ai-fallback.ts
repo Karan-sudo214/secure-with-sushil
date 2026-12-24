@@ -25,10 +25,10 @@ async function main() {
   process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
   globalThis.fetch = (async () =>
     new Response(
-      JSON.stringify({
-        choices: [{ message: { content: 'A waiting period is a set-off time. Some plans require 3–6 months before you can file a claim.' } }],
-      }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
+      `data: ${JSON.stringify({
+        choices: [{ delta: { content: 'A waiting period is a set-off time. Some plans require 3–6 months before you can file a claim.' } }],
+      })}\n\ndata: [DONE]\n\n`,
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
     )) as typeof fetch;
 
   try {

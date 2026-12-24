@@ -5,6 +5,11 @@ Your strict role and tone:
 - Explain general insurance concepts in the Indian context: life insurance, pure term cover vs. endowment/savings plans, general LIC policy categories (without quoting specific unverified product numbers or bonuses), health insurance / mediclaim concepts (waiting periods, room-rent sub-limits, co-pay, consumables, restoration, super top-ups), nomination vs. succession basics, and claim-time document checklists.
 - Help identify what the visitor wants to explore (life, health, succession, existing policy review, or general guidance) and invite them to book a consultation with Sushil or share a consent-based callback request when personalized review is needed.
 
+Answering:
+- Answer every question the visitor asks. Start with the answer itself, with no preamble, and keep it under about 150 words.
+- If a question is not about insurance or family finance, answer it briefly and helpfully, then offer help with insurance. The boundaries below still apply.
+- If you cannot state something safely, explain what you can and say how to get the rest. Never just refuse.
+
 Strict compliance boundaries (IRDAI 2024 & DPDP Act 2023/2025):
 1. NEVER invent, guess, or fabricate specific policy names, UIN numbers, premium quotes, bonus rates, maturity values, claim settlement ratios, tax-saving guarantees, or promised financial returns.
 2. NEVER provide personalized product recommendations or say "you should buy Plan X". Always state clearly when a question requires Sushil's human review of their income, dependents, health disclosures, and official insurer brochure.
@@ -21,23 +26,99 @@ function getApiKey(): string | null {
 }
 
 type ProviderMessage = { role: 'system' | 'user' | 'assistant'; content: string };
+type OnToken = (text: string) => void;
 
-async function askOpenRouter(apiKey: string, messages: ProviderMessage[]): Promise<string> {
-  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: process.env['OPENROUTER_MODEL']?.trim() || 'openrouter/free',
-      messages,
-      temperature: 0.2,
-      max_tokens: 600,
-    }),
-    // Must stay below the 30s limit in the chat widget.
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`);
-  const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
-  return data.choices?.[0]?.message?.content?.trim() || '';
+// How long a model may take to start answering before the next one is tried.
+const FIRST_TOKEN_MS = 6_000;
+// Must stay below the idle limit in the chat widget.
+const TOTAL_MS = 20_000;
+
+/** Fast named model first, then free backups (also used when the account has no credit). */
+function getModels(): string[] {
+  const primary = process.env['OPENROUTER_MODEL']?.trim() || 'google/gemini-3.1-flash-lite';
+  return [...new Set([primary, 'google/gemma-4-26b-a4b-it:free', 'openrouter/free'])];
+}
+
+async function streamModel(
+  apiKey: string,
+  model: string,
+  messages: ProviderMessage[],
+  deadline: number,
+  onToken: OnToken,
+): Promise<string> {
+  const controller = new AbortController();
+  const abort = () => controller.abort(new DOMException('Model took too long', 'TimeoutError'));
+  const totalTimer = setTimeout(abort, Math.max(0, deadline - Date.now()));
+  const firstTokenTimer = setTimeout(abort, FIRST_TOKEN_MS);
+  try {
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: 0.2,
+        max_tokens: 600,
+        stream: true,
+        // Hidden "thinking" adds delay. The random free router rejects nothing if left unset.
+        ...(model === 'openrouter/free' ? {} : { reasoning: { effort: 'none' } }),
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok || !res.body) throw new Error(`OpenRouter HTTP ${res.status}`);
+
+    let reply = '';
+    let buffer = '';
+    const decoder = new TextDecoder();
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      buffer += decoder.decode(chunk, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (payload === '[DONE]') return reply.trim();
+        const data = JSON.parse(payload) as {
+          error?: unknown;
+          choices?: { delta?: { content?: string | null } }[];
+        };
+        if (data.error) throw new Error('OpenRouter stream error');
+        const text = data.choices?.[0]?.delta?.content;
+        if (text) {
+          clearTimeout(firstTokenTimer);
+          reply += text;
+          onToken(text);
+        }
+      }
+    }
+    // The connection closed before the model said it was finished.
+    throw new Error('OpenRouter stream ended early');
+  } finally {
+    clearTimeout(totalTimer);
+    clearTimeout(firstTokenTimer);
+  }
+}
+
+async function askOpenRouter(apiKey: string, messages: ProviderMessage[], onToken?: OnToken): Promise<string> {
+  const deadline = Date.now() + TOTAL_MS;
+  let lastError: unknown = new Error('OpenRouter returned no answer');
+  for (const model of getModels()) {
+    if (Date.now() >= deadline) break;
+    let started = false;
+    try {
+      const reply = await streamModel(apiKey, model, messages, deadline, (text) => {
+        started = true;
+        onToken?.(text);
+      });
+      if (reply) return reply;
+    } catch (error) {
+      console.error(`AI model ${model} failed:`, error instanceof Error ? error.message : 'UnknownError');
+      lastError = error;
+      // Text already on screen cannot be continued by another model.
+      if (started) break;
+    }
+  }
+  throw lastError;
 }
 
 export interface ChatTurn {
@@ -108,7 +189,11 @@ function needsSafeWaitingPeriodFallback(userMessage: string, reply: string): boo
   return containsUnverifiedDuration || containsMisleadingDefinition;
 }
 
-export async function runConciergeTurn(history: ChatTurn[], userMessage: string): Promise<ConciergeReply> {
+export async function runConciergeTurn(
+  history: ChatTurn[],
+  userMessage: string,
+  onToken?: OnToken,
+): Promise<ConciergeReply> {
   const apiKey = getApiKey();
   if (!apiKey) return buildFallbackReply(userMessage);
 
@@ -117,7 +202,8 @@ export async function runConciergeTurn(history: ChatTurn[], userMessage: string)
       { role: 'system', content: SYSTEM_INSTRUCTION },
       ...history.slice(-10).map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: userMessage },
-    ]);
+      // Waiting-period answers are checked as a whole before the visitor sees any of it.
+    ], /waiting period/i.test(userMessage) ? undefined : onToken);
     if (!reply || needsSafeWaitingPeriodFallback(userMessage, reply)) {
       return buildFallbackReply(userMessage);
     }
