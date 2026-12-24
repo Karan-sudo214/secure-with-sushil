@@ -447,7 +447,7 @@ export function HomePage({
                 <span>Launch Smart Calculator</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
-              <span className="text-xs text-slate-400">Instant INR breakdown</span>
+              <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-slate-300">Instant INR breakdown</span>
             </div>
           </div>
 
@@ -472,7 +472,7 @@ export function HomePage({
                 <span>Explore LIC Policy Hub</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
-              <span className="text-xs text-slate-400">Independent educational guide</span>
+              <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-slate-300">Independent educational guide</span>
             </div>
           </div>
         </div>
