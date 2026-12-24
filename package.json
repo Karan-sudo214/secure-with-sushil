@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "test:security": "tsx scripts/test-security.ts",
     "test:calculators": "tsx scripts/test-calculators.ts",
-    "test": "npm run test:security && npm run test:calculators"
+    "test": "npm run test:security && npm run test:calculators && npm run test:ai",
+    "test:ai": "tsx scripts/test-ai-fallback.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

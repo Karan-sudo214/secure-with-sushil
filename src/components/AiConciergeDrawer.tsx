@@ -44,7 +44,7 @@ export function AiConciergeDrawer({
   utm,
   onNavigate,
 }: AiConciergeDrawerProps) {
-  const [sessionId] = useState(() => `ses_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`);
+  const [sessionId] = useState(() => `ses_${window.crypto.randomUUID()}`);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
