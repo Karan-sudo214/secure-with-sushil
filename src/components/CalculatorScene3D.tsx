@@ -1,3 +1,4 @@
+import { watchVisibility } from '../lib/visibility.ts';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -118,13 +119,14 @@ export function CalculatorScene3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
 
     const w = Math.max(container.clientWidth, 240);
     const h = Math.max(container.clientHeight, 220);
     renderer.setSize(w, h);
     container.appendChild(renderer.domElement);
+    const view = watchVisibility(container);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 40);
@@ -383,7 +385,7 @@ export function CalculatorScene3D({
         }
       }
 
-      renderer.render(scene, camera);
+      if (view.isVisible()) renderer.render(scene, camera);
       if (prefersReduced) return;
       if (isSoftwareGl) afterDraw(step);
       else frameId = requestAnimationFrame(step);
@@ -406,6 +408,7 @@ export function CalculatorScene3D({
         }
       });
       envTex.dispose();
+      view.stop();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };

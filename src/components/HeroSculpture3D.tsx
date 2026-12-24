@@ -1,3 +1,4 @@
+import { watchVisibility } from '../lib/visibility.ts';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -147,7 +148,7 @@ export function HeroSculpture3D() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
@@ -156,6 +157,7 @@ export function HeroSculpture3D() {
     const height = Math.max(container.clientHeight, 300);
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
+    const view = watchVisibility(container);
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x081020, 0.035);
@@ -482,7 +484,7 @@ export function HeroSculpture3D() {
         sapRingGroup.rotation.z -= dt * 0.11;
         emblem.rotation.y += dt * 0.42;
       }
-      renderer.render(scene, camera);
+      if (view.isVisible()) renderer.render(scene, camera);
 
       if (prefersReduced) return;
       if (isSoftwareGl) {
@@ -516,6 +518,7 @@ export function HeroSculpture3D() {
       goldBump.dispose();
       shadowTex.dispose();
       envTex.dispose();
+      view.stop();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

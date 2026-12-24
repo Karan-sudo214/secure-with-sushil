@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -175,6 +176,8 @@ app.use((req, res, next) => {
   res.status(503).json({ error: 'The service is starting. Please retry shortly.' });
 });
 app.set('trust proxy', Number(process.env['TRUST_PROXY'] || 1));
+// Gzip pages, scripts and API JSON. Streamed AI replies are sent with no-transform and skipped.
+app.use(compression());
 app.use(applySecurityHeaders);
 app.use(strictCors);
 app.use('/api/admin', requireSameOrigin);
@@ -1741,10 +1744,19 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    const hashedDir = path.join(distDir, 'assets');
     app.use(express.static(distDir, {
-      maxAge: '1h',
       etag: true,
-      immutable: false,
+      setHeaders: (res, filePath) => {
+        // Vite's bundles have content hashes in their names, so they never change.
+        // HTML must be revalidated so a new deploy shows up immediately.
+        const cacheControl = filePath.endsWith('.html')
+          ? 'no-cache'
+          : path.dirname(filePath) === hashedDir
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=86400';
+        res.setHeader('Cache-Control', cacheControl);
+      },
     }));
     app.get('*', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');
