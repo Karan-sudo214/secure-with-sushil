@@ -29,6 +29,7 @@ interface Message {
   content: string;
   escalation?: boolean;
   degraded?: boolean;
+  streaming?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -96,24 +97,52 @@ export function AiConciergeDrawer({
     setLoading(true);
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+    let timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+    let partial = '';
+    // Replaces the half-written answer (if any) with the given messages.
+    const replacePartial = (...next: Message[]) =>
+      setMessages((prev) => [...prev.filter((m) => !m.streaming), ...next]);
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
         body: JSON.stringify({ sessionId, message: trimmed }),
         signal: controller.signal,
       });
 
-      // Proxies may return HTML or an empty response during an outage.
-      // Parse defensively so users never see a raw JSON parsing exception.
-      const raw = await res.text();
       type ChatApiResponse = {
         reply?: unknown;
         detectedTopic?: unknown;
         escalationNeeded?: unknown;
         degraded?: unknown;
       };
+      // Proxies may return HTML or an empty response during an outage.
+      // Parse defensively so users never see a raw JSON parsing exception.
+      let raw = '';
+      if (res.headers.get('content-type')?.includes('text/event-stream') && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          window.clearTimeout(timeoutId);
+          timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split('\n\n');
+          buffer = events.pop() ?? '';
+          for (const block of events) {
+            const event = JSON.parse(block.slice(6)) as { delta?: string; done?: ChatApiResponse };
+            if (event.done) raw = JSON.stringify(event.done);
+            if (event.delta) {
+              partial += event.delta;
+              replacePartial({ role: 'assistant', content: partial, streaming: true });
+            }
+          }
+        }
+      } else {
+        raw = await res.text();
+      }
       let data: ChatApiResponse | null = null;
       try {
         data = raw ? (JSON.parse(raw) as ChatApiResponse) : null;
@@ -126,15 +155,12 @@ export function AiConciergeDrawer({
       }
       const response = data as ChatApiResponse;
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: response.reply as string,
-          escalation: Boolean(response.escalationNeeded),
-          degraded: Boolean(response.degraded),
-        },
-      ]);
+      replacePartial({
+        role: 'assistant',
+        content: response.reply as string,
+        escalation: Boolean(response.escalationNeeded),
+        degraded: Boolean(response.degraded),
+      });
       if (
         typeof response.detectedTopic === 'string' &&
         ADVISORY_TOPICS.includes(response.detectedTopic as AdvisoryTopic)
@@ -143,6 +169,7 @@ export function AiConciergeDrawer({
       }
       setInput((current) => (current === trimmed ? '' : current));
     } catch {
+      replacePartial();
       // Keep the visitor's question in the input so they can retry without retyping.
       setError(
         "We couldn't connect to the assistant just now. Your question is still in the box—please try again, or request a private callback with Sushil.",
@@ -276,7 +303,7 @@ export function AiConciergeDrawer({
             </div>
           )}
 
-          {loading && (
+          {loading && !messages.some((m) => m.streaming) && (
             <div className="flex justify-start">
               <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs text-slate-300">
                 Preparing a clear explanation…
