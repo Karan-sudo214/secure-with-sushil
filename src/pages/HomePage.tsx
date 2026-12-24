@@ -564,8 +564,7 @@ export function HomePage({
                 <span>Open Advisory Assistant</span>
               </button>
               <p className="text-xs leading-relaxed text-slate-400">
-                The assistant explains general rules and terminology only. It never promises returns
-                or replaces a personalised advisor review.
+                The assistant helps clarify basic rules and terminology. For tailored advice and policy recommendations, speak directly with an advisor.
               </p>
             </div>
           </div>
