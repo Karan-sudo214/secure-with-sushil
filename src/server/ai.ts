@@ -118,7 +118,9 @@ export async function runConciergeTurn(history: ChatTurn[], userMessage: string)
       ...history.slice(-10).map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: userMessage },
     ]);
-    if (!reply || needsSafeWaitingPeriodFallback(userMessage, reply)) {\n      return buildFallbackReply(userMessage);\n    }
+    if (!reply || needsSafeWaitingPeriodFallback(userMessage, reply)) {
+      return buildFallbackReply(userMessage);
+    }
 
     const escalationNeeded =
       /quote|exact premium|recommend|which plan|best policy|claim reject|dispute|legal|court|tax notice|my disease|diabetes|cancer|bypass|surrender value|exact bonus/.test(
