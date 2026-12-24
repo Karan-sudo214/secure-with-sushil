@@ -33,7 +33,7 @@ async function main() {
     const guarded = await runConciergeTurn([], 'What is a mediclaim waiting period?');
     assert.equal(guarded.degraded, true);
     assert.match(guarded.reply, /policy wording/i);
-    assert.doesNotMatch(guarded.reply, /\\b\\d+\\s*(?:days?|weeks?|months?|years?)\\b/i);
+    assert.doesNotMatch(guarded.reply, /\b\d+\s*(?:days?|weeks?|months?|years?)\b/i);
   } finally {
     globalThis.fetch = originalFetch;
     process.env['OPENROUTER_API_KEY'] = '';
