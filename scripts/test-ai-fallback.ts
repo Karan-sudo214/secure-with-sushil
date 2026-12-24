@@ -8,6 +8,18 @@ process.env['gemini_key'] = '';
 process.env['OPENROUTER_API_KEY'] = '';
 process.env['chatbot_key'] = '';
 
+function mockSseResponse(content: string): Response {
+  const newline = String.fromCharCode(10);
+  const payload = [
+    `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}`,
+    'data: [DONE]',
+  ].join(newline + newline) + newline + newline;
+  return new Response(payload, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+
 async function main() {
   const waitingPeriod = await runConciergeTurn([], 'What is a mediclaim waiting period?');
   assert.equal(waitingPeriod.degraded, true);
@@ -26,12 +38,7 @@ async function main() {
   process.env['chatbot_key'] = '';
   process.env['GEMINI_API_KEY'] = 'test-openrouter-key';
   globalThis.fetch = (async () =>
-    new Response(
-      `data: ${JSON.stringify({
-        choices: [{ delta: { content: 'A co-payment is the share of an eligible claim paid by the policyholder.' } }],
-      })}\\n\\ndata: [DONE]\\n\\n`,
-      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-    )) as typeof fetch;
+    mockSseResponse('A co-payment is the share of an eligible claim paid by the policyholder.')) as typeof fetch;
 
   try {
     const aliasKeyReply = await runConciergeTurn([], 'What does co-payment mean?');
@@ -46,12 +53,7 @@ async function main() {
   const originalFetch = globalThis.fetch;
   process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
   globalThis.fetch = (async () =>
-    new Response(
-      `data: ${JSON.stringify({
-        choices: [{ delta: { content: 'A waiting period is a set-off time. Some plans require 3–6 months before you can file a claim.' } }],
-      })}\n\ndata: [DONE]\n\n`,
-      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
-    )) as typeof fetch;
+    mockSseResponse('A waiting period is a set-off time. Some plans require 3–6 months before you can file a claim.')) as typeof fetch;
 
   try {
     const guarded = await runConciergeTurn([], 'What is a mediclaim waiting period?');
