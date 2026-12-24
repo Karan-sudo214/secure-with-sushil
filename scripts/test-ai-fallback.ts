@@ -76,6 +76,28 @@ async function main() {
     process.env['OPENROUTER_API_KEY'] = '';
   }
 
+  // A 429 must not trigger a second free-model attempt: both requests share
+  // the same account quota, and failed attempts count against that quota.
+  const originalFetchFor429 = globalThis.fetch;
+  let rateLimitRequestCount = 0;
+  process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
+  globalThis.fetch = (async () => {
+    rateLimitRequestCount += 1;
+    return new Response(JSON.stringify({ error: { message: 'Rate limit exceeded' } }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': '30' },
+    });
+  }) as typeof fetch;
+  try {
+    const rateLimited = await runConciergeTurn([], 'Explain term insurance simply.');
+    assert.equal(rateLimited.degraded, true);
+    assert.equal(rateLimitRequestCount, 1);
+    assert.match(rateLimited.reply, /temporary connection issue/i);
+  } finally {
+    globalThis.fetch = originalFetchFor429;
+    process.env['OPENROUTER_API_KEY'] = '';
+  }
+
   // Simulate a provider returning an unsafe numeric waiting-period estimate.
   const originalFetch = globalThis.fetch;
   process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
@@ -97,7 +119,8 @@ async function main() {
   console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
   console.log('PASS: OpenRouter keys stored in the legacy Gemini environment slot are recognised');
   console.log('PASS: final SSE frames without a trailing newline are parsed correctly');
-  console.log('\nALL 5 AI tests passed.');
+  console.log('PASS: HTTP 429 does not trigger a second quota-consuming model request');
+  console.log('\nALL 6 AI tests passed.');
 }
 
 main().catch((error) => {
