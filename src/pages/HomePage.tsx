@@ -468,7 +468,7 @@ export function HomePage({
               <button
                 type="button"
                 onClick={() => onNavigate('lic-hub')}
-                className="inline-flex items-center gap-2 rounded-md border border-[#C9A96E] bg-transparent px-5 py-3 text-xs font-semibold text-[#DFC48C] transition-colors hover:bg-[#C9A96E] hover:text-[#081020]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#C9A96E] px-5 py-3 text-xs font-semibold text-[#081020] transition-colors hover:bg-[#DFC48C]"
               >
                 <span>Explore LIC Policy Hub</span>
                 <ArrowRight className="h-4 w-4" />
