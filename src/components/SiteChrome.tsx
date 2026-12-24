@@ -347,6 +347,11 @@ export function SiteFooter({ settings, onNavigate }: FooterProps) {
                   Contact
                 </button>
               </li>
+              <li>
+                <button onClick={() => onNavigate('admin')} className="hover:text-[#FAF8F4]">
+                  Advisor Login
+                </button>
+              </li>
             </ul>
           </div>
 
