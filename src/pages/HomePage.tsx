@@ -746,7 +746,7 @@ export function HomePage({
                 Words from families we have guided
               </h2>
             </div>
-            <p className="max-w-xs text-xs leading-relaxed text-[#526075]">
+            <p className="max-w-xl text-sm leading-relaxed text-[#526075]">
               Genuine client stories published strictly with written permission.
             </p>
           </div>
