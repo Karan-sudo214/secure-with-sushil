@@ -110,8 +110,7 @@ export function HomePage({
             </h1>
 
             <p className="max-w-lg text-base leading-relaxed text-slate-300">
-              Calm, plain-English LIC, life insurance, health mediclaim, and succession planning
-              guidance—shaped around real household responsibilities and claim-time readiness.
+              Calm, plain-English guidance for LIC, term life, health insurance, and succession planning. Built around real household responsibilities and claim-time readiness.
             </p>
 
             <div className="flex flex-wrap items-center gap-5 pt-2">
