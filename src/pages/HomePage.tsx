@@ -144,18 +144,6 @@ export function HomePage({
                   <ArrowRight className="h-4 w-4 text-[#C9A96E]" />
                 </button>
               )}
-
-              {igUrl && (
-                <a
-                  href={igUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition-colors hover:text-[#DFC48C]"
-                >
-                  <Instagram className="h-4 w-4 text-[#C9A96E]" />
-                  <span>{igLabel}</span>
-                </a>
-              )}
             </div>
           </div>
 
