@@ -81,7 +81,7 @@ export const MEDIA_ASSETS = {
 
 export const DPDP_NOTICE_VERSION = 'v1.0-dpdp-2025';
 export const DPDP_CONSULTATION_CONSENT_TEXT =
-  'I voluntarily consent to Secure with Sushil collecting and processing my name, contact details, and enquiry notes solely to respond to this advisory request and coordinate a consultation, in accordance with the Privacy Notice.';
+  'I agree to Secure with Sushil using my details to respond to this request and arrange my consultation, per the Privacy Notice.';
 export const DPDP_FOLLOWUP_CONSENT_TEXT =
   'Optional: I agree to receive occasional plain-English insurance education and renewal reminders by email. I can withdraw consent at any time.';
 export const DPDP_WHATSAPP_CONSENT_TEXT =
