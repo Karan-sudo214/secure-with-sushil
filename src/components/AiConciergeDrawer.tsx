@@ -93,8 +93,16 @@ export function AiConciergeDrawer({
 
     sendingRef.current = true;
     setError('');
-    setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
+    // A retry after a failed send reuses the question already on screen.
+    setMessages((prev) => {
+      const last = prev[prev.length - 1];
+      return last.role === 'user' && last.content === trimmed
+        ? prev
+        : [...prev, { role: 'user', content: trimmed }];
+    });
     setLoading(true);
+    // Empty the box right away; the question is already shown in the chat.
+    setInput((current) => (current.trim() === trimmed ? '' : current));
 
     const controller = new AbortController();
     let timeoutId = window.setTimeout(() => controller.abort(), 30_000);
@@ -167,10 +175,11 @@ export function AiConciergeDrawer({
       ) {
         setDetectedTopic(response.detectedTopic as AdvisoryTopic);
       }
-      setInput((current) => (current === trimmed ? '' : current));
     } catch {
       replacePartial();
-      // Keep the visitor's question in the input so they can retry without retyping.
+      // Put the question back so the visitor can retry without retyping,
+      // unless they have already started typing the next one.
+      setInput((current) => current || trimmed);
       setError(
         "We couldn't connect to the assistant just now. Your question is still in the box—please try again, or request a private callback with Sushil.",
       );
