@@ -115,6 +115,7 @@ import {
   licPolicySchema,
 } from './src/shared/licPolicies.ts';
 import { runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
+import { buildSiteFacts } from './src/server/knowledge.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
@@ -618,6 +619,12 @@ app.post('/api/ai/chat', rateLimit(25, 60_000), async (req, res) => {
       history,
       parsed.data.message,
       wantsStream ? (delta) => send({ delta }) : undefined,
+      // Recent questions too, so "what is its entry age?" still finds the plan.
+      buildSiteFacts(
+        getPracticeSettings(),
+        listPublicLicPolicies(),
+        [...history.filter((m) => m.role === 'user').slice(-2).map((m) => m.content), parsed.data.message].join(' '),
+      ),
     );
     appendAiTurn(
       parsed.data.sessionId,
