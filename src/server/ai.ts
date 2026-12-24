@@ -39,21 +39,14 @@ function getApiKey(): string | null {
 type ProviderMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 type OnToken = (text: string) => void;
 
-// How long a model may take to start answering before the next one is tried.
-// The last one has no backup, so it gets all the time that is left.
-const FIRST_TOKEN_MS = 7_000;
-// Must stay below the idle limit in the chat widget.
-const TOTAL_MS = 20_000;
+// OpenRouter performs provider-level failover for this model. A slightly
+// longer first-token window avoids aborting healthy but cold provider endpoints.
+const FIRST_TOKEN_MS = 15_000;
+const TOTAL_MS = 45_000;
 
-/**
- * Paid model first (skipped instantly when the account has no credit), then free models,
- * fastest first.
- */
 function getModels(): string[] {
-  const primary = process.env['OPENROUTER_MODEL']?.trim() || 'google/gemini-3.1-flash-lite';
-  return [
-    ...new Set([primary, 'nvidia/nemotron-3.5-lightning:free', 'google/gemma-4-26b-a4b-it:free', 'openrouter/free']),
-  ];
+  const configured = process.env['OPENROUTER_MODEL']?.trim();
+  return [configured || 'google/gemini-3.1-flash-lite:nitro'];
 }
 
 async function streamModel(
@@ -70,15 +63,19 @@ async function streamModel(
   try {
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': process.env['APP_URL'] || 'https://secure-with-sushil-production.up.railway.app',
+        'X-Title': 'Secure with Sushil',
+      },
       body: JSON.stringify({
         model,
         messages,
         temperature: 0.2,
-        max_tokens: 600,
+        max_tokens: 500,
         stream: true,
-        // Hidden "thinking" adds delay. The random free router rejects nothing if left unset.
-        ...(model === 'openrouter/free' ? {} : { reasoning: { effort: 'none' } }),
+        provider: { allow_fallbacks: true },
       }),
       signal: controller.signal,
     });
@@ -86,30 +83,51 @@ async function streamModel(
 
     let reply = '';
     let buffer = '';
+    let completed = false;
     const decoder = new TextDecoder();
+
+    const processLine = (rawLine: string) => {
+      const line = rawLine.trim();
+      if (!line || line.startsWith(':') || !line.startsWith('data:')) return;
+      const payload = line.slice(5).trim();
+      if (payload === '[DONE]') {
+        completed = true;
+        return;
+      }
+      let data: {
+        error?: { message?: string; code?: number };
+        choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+      };
+      try {
+        data = JSON.parse(payload);
+      } catch {
+        throw new Error('Invalid OpenRouter stream event');
+      }
+      if (data.error) throw new Error(`OpenRouter stream error ${data.error.code || ''}`.trim());
+      const token = data.choices?.[0]?.delta?.content;
+      if (typeof token === 'string' && token) {
+        clearTimeout(firstTokenTimer);
+        reply += token;
+        onToken(token);
+      }
+    };
+
     for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
       buffer += decoder.decode(chunk, { stream: true });
-      const lines = buffer.split('\n');
+      const lines = buffer.split(/\\r?\\n/);
       buffer = lines.pop() ?? '';
       for (const line of lines) {
-        if (!line.startsWith('data:')) continue;
-        const payload = line.slice(5).trim();
-        if (payload === '[DONE]') return reply.trim();
-        const data = JSON.parse(payload) as {
-          error?: unknown;
-          choices?: { delta?: { content?: string | null } }[];
-        };
-        if (data.error) throw new Error('OpenRouter stream error');
-        const text = data.choices?.[0]?.delta?.content;
-        if (text) {
-          clearTimeout(firstTokenTimer);
-          reply += text;
-          onToken(text);
-        }
+        processLine(line);
+        if (completed) return reply.trim();
       }
     }
-    // The connection closed before the model said it was finished.
-    throw new Error('OpenRouter stream ended early');
+
+    // SSE allows the final data line to arrive without a trailing newline.
+    buffer += decoder.decode();
+    if (buffer.trim()) processLine(buffer);
+    if (completed && reply.trim()) return reply.trim();
+    if (reply.trim()) return reply.trim();
+    throw new Error('OpenRouter stream ended without an answer');
   } finally {
     clearTimeout(totalTimer);
     clearTimeout(firstTokenTimer);
