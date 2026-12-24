@@ -4,7 +4,9 @@ import { runConciergeTurn } from '../src/server/ai.ts';
 // Exercise the deterministic safe fallback without contacting a paid AI provider.
 process.env['GEMINI_API_KEY'] = '';
 process.env['GOOGLE_API_KEY'] = '';
-process.env['gemini_key'] = '';\nprocess.env['OPENROUTER_API_KEY'] = '';\nprocess.env['chatbot_key'] = '';
+process.env['gemini_key'] = '';
+process.env['OPENROUTER_API_KEY'] = '';
+process.env['chatbot_key'] = '';
 
 async function main() {
   const waitingPeriod = await runConciergeTurn([], 'What is a mediclaim waiting period?');
@@ -40,7 +42,8 @@ async function main() {
   }
 
   console.log('PASS: AI fallback returns safe mediclaim guidance without a provider key');
-  console.log('PASS: AI fallback returns safe nominee guidance without a provider key');\n  console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
+  console.log('PASS: AI fallback returns safe nominee guidance without a provider key');
+  console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
   console.log('\nALL 3 AI fallback tests passed.');
 }
 
