@@ -20,6 +20,18 @@ function mockSseResponse(content: string): Response {
   });
 }
 
+function mockSseResponseWithoutFinalNewline(content: string): Response {
+  const newline = String.fromCharCode(10);
+  const payload = [
+    `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}`,
+    'data: [DONE]',
+  ].join(newline + newline);
+  return new Response(payload, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+
 async function main() {
   const waitingPeriod = await runConciergeTurn([], 'What is a mediclaim waiting period?');
   assert.equal(waitingPeriod.degraded, true);
@@ -47,6 +59,21 @@ async function main() {
   } finally {
     globalThis.fetch = originalFetchForAlias;
     process.env['GEMINI_API_KEY'] = '';
+  }
+
+  // A provider may close the stream without a trailing newline after [DONE].
+  // The parser must still retain the complete answer rather than showing a connection error.
+  process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
+  const originalFetchForFinalFrame = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    mockSseResponseWithoutFinalNewline('A co-payment is the share of an eligible claim paid by the policyholder.')) as typeof fetch;
+  try {
+    const finalFrameReply = await runConciergeTurn([], 'What does co-payment mean?');
+    assert.match(finalFrameReply.reply, /share of an eligible claim/i);
+    assert.equal(finalFrameReply.degraded, undefined);
+  } finally {
+    globalThis.fetch = originalFetchForFinalFrame;
+    process.env['OPENROUTER_API_KEY'] = '';
   }
 
   // Simulate a provider returning an unsafe numeric waiting-period estimate.
