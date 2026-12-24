@@ -534,6 +534,7 @@ export function HeroSculpture3D() {
     <div
       ref={mountRef}
       className="relative h-full w-full min-h-[300px] sm:min-h-[380px] lg:min-h-[480px]"
+      role="img"
       aria-label="Interactive sculptural emblem representing layered family protection"
     />
   );
