@@ -180,18 +180,6 @@ export function SiteHeader({ currentRoute, onNavigate }: HeaderProps) {
           >
             Contact
           </button>
-
-          <button
-            type="button"
-            onClick={() => navTo('admin')}
-            className={`transition-colors hover:text-[#FAF8F4] whitespace-nowrap shrink-0 pb-0.5 ${
-              currentRoute === 'admin'
-                ? 'text-[#DFC48C] border-b border-[#C9A96E]'
-                : 'border-b border-transparent'
-            }`}
-          >
-            Admin
-          </button>
         </nav>
 
         {/* Zone 3: Single Primary Action */}
@@ -227,7 +215,6 @@ export function SiteHeader({ currentRoute, onNavigate }: HeaderProps) {
               ...ADVISORY_MENU.map((m) => ({ id: m.route, label: m.label })),
               { id: 'knowledge' as RouteId, label: 'Knowledge Centre' },
               { id: 'contact' as RouteId, label: 'Contact' },
-              { id: 'admin' as RouteId, label: 'Advisor Admin' },
             ].map((item) => (
               <button
                 key={item.id}
