@@ -8,6 +8,9 @@ Your strict role and tone:
 Answering:
 - Answer every question the visitor asks. Start with the answer itself, with no preamble, and keep it under about 150 words.
 - If a question is not about insurance or family finance, answer it briefly and helpfully, then offer help with insurance. The boundaries below still apply.
+- Be accurate. Use the verified website facts when they cover the question. Never guess a number, date or plan detail.
+- For a calculation, work it through step by step with the visitor's own figures and state any assumption.
+- Room-rent proportionate deduction: payable share = room-rent limit / actual room rent (5000/10000 = 50%), applied to room rent and linked charges such as doctor and surgery fees; medicines and diagnostics are often paid in full, depending on the policy. If the bill is not itemised, show the result assuming all of it is linked, and say so.
 - If you cannot state something safely, explain what you can and say how to get the rest. Never just refuse.
 
 Strict compliance boundaries (IRDAI 2024 & DPDP Act 2023/2025):
@@ -37,14 +40,20 @@ type ProviderMessage = { role: 'system' | 'user' | 'assistant'; content: string 
 type OnToken = (text: string) => void;
 
 // How long a model may take to start answering before the next one is tried.
-const FIRST_TOKEN_MS = 6_000;
+// The last one has no backup, so it gets all the time that is left.
+const FIRST_TOKEN_MS = 7_000;
 // Must stay below the idle limit in the chat widget.
 const TOTAL_MS = 20_000;
 
-/** Fast named model first, then free backups (also used when the account has no credit). */
+/**
+ * Paid model first (skipped instantly when the account has no credit), then free models,
+ * fastest first.
+ */
 function getModels(): string[] {
   const primary = process.env['OPENROUTER_MODEL']?.trim() || 'google/gemini-3.1-flash-lite';
-  return [...new Set([primary, 'google/gemma-4-26b-a4b-it:free', 'openrouter/free'])];
+  return [
+    ...new Set([primary, 'nvidia/nemotron-3.5-lightning:free', 'google/gemma-4-26b-a4b-it:free', 'openrouter/free']),
+  ];
 }
 
 async function streamModel(
@@ -57,7 +66,7 @@ async function streamModel(
   const controller = new AbortController();
   const abort = () => controller.abort(new DOMException('Model took too long', 'TimeoutError'));
   const totalTimer = setTimeout(abort, Math.max(0, deadline - Date.now()));
-  const firstTokenTimer = setTimeout(abort, FIRST_TOKEN_MS);
+  const firstTokenTimer = setTimeout(abort, model === 'openrouter/free' ? TOTAL_MS : FIRST_TOKEN_MS);
   try {
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -201,13 +210,14 @@ export async function runConciergeTurn(
   history: ChatTurn[],
   userMessage: string,
   onToken?: OnToken,
+  siteFacts = '',
 ): Promise<ConciergeReply> {
   const apiKey = getApiKey();
   if (!apiKey) return buildFallbackReply(userMessage);
 
   try {
     const reply = await askOpenRouter(apiKey, [
-      { role: 'system', content: SYSTEM_INSTRUCTION },
+      { role: 'system', content: siteFacts ? `${SYSTEM_INSTRUCTION}\n\n${siteFacts}` : SYSTEM_INSTRUCTION },
       ...history.slice(-10).map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: userMessage },
       // Waiting-period answers are checked as a whole before the visitor sees any of it.
