@@ -45,8 +45,9 @@ const FIRST_TOKEN_MS = 15_000;
 const TOTAL_MS = 45_000;
 
 function getModels(): string[] {
-  const configured = process.env['OPENROUTER_MODEL']?.trim();
-  return [configured || 'google/gemini-3.1-flash-lite:nitro'];
+  // Free-only routing: never fall back to a paid model when the account has no credits.
+  // OpenRouter's free router selects an available free text model per request.
+  return ['openrouter/free'];
 }
 
 async function streamModel(
