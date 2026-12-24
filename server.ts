@@ -176,7 +176,7 @@ function sweepExpiredRateLimits(now: number): void {
 
 function rateLimit(max: number, windowMs: number) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const key = \`${req.path}:${getClientIp(req)}\`;
+    const key = req.path + ':' + getClientIp(req);
     const now = Date.now();
 
     // Sweep periodically so expired client keys cannot accumulate indefinitely.
