@@ -400,7 +400,7 @@ Maintain one updated physical and encrypted digital sheet listing insurer name, 
     title: 'A Calm Claim-Time Checklist for Life & Health Policies',
     category: 'Claims',
     excerpt:
-      'The core paperwork every Indian household should keep reachable so claims are filed accurately and without delay.',
+      'The core paperwork every Indian household should keep on hand so claims are filed accurately and without delay.',
     contentMd: `During a medical emergency or family bereavement, searching through drawers for receipts and IDs adds needless stress. A prepared folder makes coordination dramatically smoother.
 
 ## For Planned or Emergency Health Claims
