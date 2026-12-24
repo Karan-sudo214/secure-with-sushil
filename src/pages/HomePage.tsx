@@ -529,8 +529,7 @@ export function HomePage({
                 Questions first. Paperwork only when you are ready.
               </h2>
               <p className="text-sm leading-relaxed text-slate-300">
-                Use our educational assistant to clarify insurance terms right away, or share your
-                preferred callback details below with explicit DPDP consent.
+                Use our educational assistant to clarify insurance terms right away, or request a callback below with complete privacy protection.
               </p>
             </div>
 
