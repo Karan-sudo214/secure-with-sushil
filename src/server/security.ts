@@ -173,9 +173,11 @@ export function detectPromptInjection(text: string): boolean {
 }
 
 export function getClientIp(req: Request): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0]!.trim().slice(0, 64);
-  }
-  return (req.ip || req.socket?.remoteAddress || 'unknown').slice(0, 64);
+  // Express computes req.ip using the configured trust-proxy chain. Never trust
+  // the left-most raw X-Forwarded-For value: clients can spoof it to bypass limits.
+  const trustedIp =
+    typeof req.ip === 'string' && req.ip.trim()
+      ? req.ip.trim()
+      : req.socket?.remoteAddress || 'unknown';
+  return trustedIp.slice(0, 64);
 }

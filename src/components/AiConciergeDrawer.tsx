@@ -28,7 +28,6 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   escalation?: boolean;
-  degraded?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -72,7 +71,6 @@ export function AiConciergeDrawer({
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const sendingRef = useRef(false);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -88,65 +86,39 @@ export function AiConciergeDrawer({
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || sendingRef.current) return;
-
-    sendingRef.current = true;
+    if (!trimmed || loading) return;
     setError('');
+    setInput('');
     setMessages((prev) => [...prev, { role: 'user', content: trimmed }]);
     setLoading(true);
-
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 48_000);
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId, message: trimmed }),
-        signal: controller.signal,
       });
-
-      // A proxy can return HTML or an empty body during an outage; never surface a JSON parse error.
-      const raw = await res.text();
-      let data: {
-        reply?: unknown;
-        detectedTopic?: unknown;
-        escalationNeeded?: unknown;
-        degraded?: unknown;
-      } | null = null;
-      try {
-        data = raw ? (JSON.parse(raw) as typeof data) : null;
-      } catch {
-        data = null;
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to reach assistant.');
       }
-
-      if (!res.ok || !data || typeof data.reply !== 'string' || !data.reply.trim()) {
-        throw new Error('Assistant response unavailable');
-      }
-
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: data.reply as string,
+          content: data.reply,
           escalation: Boolean(data.escalationNeeded),
-          degraded: Boolean(data.degraded),
         },
       ]);
-      if (
-        typeof data.detectedTopic === 'string' &&
-        ADVISORY_TOPICS.includes(data.detectedTopic as AdvisoryTopic)
-      ) {
-        setDetectedTopic(data.detectedTopic as AdvisoryTopic);
+      if (ADVISORY_TOPICS.includes(data.detectedTopic)) {
+        setDetectedTopic(data.detectedTopic);
       }
-      setInput((current) => (current === trimmed ? '' : current));
-    } catch {
-      // Keep the typed question in the input so the visitor can retry without retyping.
+    } catch (err) {
       setError(
-        "We couldn't connect to the assistant just now. Your question is still in the box—please try again, or request a private callback with Sushil.",
+        err instanceof Error
+          ? err.message
+          : 'The assistant is currently unavailable. Please request a callback below.',
       );
     } finally {
-      window.clearTimeout(timeoutId);
-      sendingRef.current = false;
       setLoading(false);
     }
   };
@@ -233,11 +205,6 @@ export function AiConciergeDrawer({
                 }`}
               >
                 {m.content}
-                {m.degraded && (
-                  <p className="mt-2 border-t border-white/10 pt-2 text-[11px] text-[#DFC48C]">
-                    General information · Live assistant temporarily unavailable.
-                  </p>
-                )}
                 {m.escalation && (
                   <div className="mt-3 border-t border-white/10 pt-2.5 text-xs text-[#DFC48C]">
                     This sounds specific to your personal policy or situation.{' '}
@@ -433,7 +400,6 @@ export function AiConciergeDrawer({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask a general insurance question…"
-              maxLength={1200}
               className="flex-1 rounded-md border border-white/15 bg-[#0C172B] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#C9A96E] focus:outline-none"
             />
             <button

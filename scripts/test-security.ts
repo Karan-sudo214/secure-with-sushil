@@ -16,9 +16,11 @@ import {
 import {
   detectPromptInjection,
   escapeSafeCsvCell,
+  getClientIp,
   isSafeHttpUrlOrRelative,
   redactSensitiveText,
 } from '../src/server/security.ts';
+import type { Request } from 'express';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -142,6 +144,24 @@ test('URL validation permits only relative paths and http/https schemes', () => 
   assert.equal(isSafeHttpUrlOrRelative('javascript:alert(1)'), false);
   assert.equal(isSafeHttpUrlOrRelative('data:text/html,<script>alert(1)</script>'), false);
   assert.equal(isSafeHttpUrlOrRelative('//evil.example/a'), false);
+});
+
+test('Client IP uses Express trusted proxy result, not spoofable raw X-Forwarded-For', () => {
+  const request = {
+    ip: '203.0.113.24',
+    socket: { remoteAddress: '127.0.0.1' },
+    headers: { 'x-forwarded-for': '198.51.100.99, 203.0.113.24' },
+  } as unknown as Request;
+  assert.equal(getClientIp(request), '203.0.113.24');
+});
+
+test('Client IP falls back to the socket address when Express IP is unavailable', () => {
+  const request = {
+    ip: '',
+    socket: { remoteAddress: '192.0.2.12' },
+    headers: { 'x-forwarded-for': '198.51.100.99' },
+  } as unknown as Request;
+  assert.equal(getClientIp(request), '192.0.2.12');
 });
 
 console.log(`\nALL ${passed} SECURITY TESTS PASSED.`);

@@ -162,19 +162,43 @@ app.use((req, res, next) => {
   defaultJsonParser(req, res, next);
 });
 
-// Simple per-IP in-memory rate limiter for public write & AI endpoints
+// Bounded per-client in-memory limiter for public write & AI endpoints.
+// For multiple production replicas, replace this with a shared Redis limiter.
 const rateMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_MAP_MAX_KEYS = 20_000;
+let rateLimitSweepCounter = 0;
+
+function sweepExpiredRateLimits(now: number): void {
+  for (const [key, entry] of rateMap) {
+    if (entry.resetAt <= now) rateMap.delete(key);
+  }
+}
+
 function rateLimit(max: number, windowMs: number) {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const key = `${req.path}:${getClientIp(req)}`;
+    const key = \`${req.path}:${getClientIp(req)}\`;
     const now = Date.now();
+
+    // Sweep periodically so expired client keys cannot accumulate indefinitely.
+    rateLimitSweepCounter++;
+    if ((rateLimitSweepCounter & 0xff) === 0) sweepExpiredRateLimits(now);
+
     const entry = rateMap.get(key);
-    if (!entry || entry.resetAt < now) {
+    if (!entry || entry.resetAt <= now) {
+      if (rateMap.size >= RATE_MAP_MAX_KEYS) {
+        sweepExpiredRateLimits(now);
+        // Keep memory bounded during floods with many distinct client addresses.
+        if (rateMap.size >= RATE_MAP_MAX_KEYS) {
+          const oldestKey = rateMap.keys().next().value;
+          if (oldestKey) rateMap.delete(oldestKey);
+        }
+      }
       rateMap.set(key, { count: 1, resetAt: now + windowMs });
       next();
       return;
     }
     if (entry.count >= max) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil((entry.resetAt - now) / 1000))));
       res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
       return;
     }
@@ -1613,6 +1637,35 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   }
   console.error('Unhandled server error:', redactSensitiveText(rawErr?.message || String(err)));
   res.status(500).json({ error: 'An unexpected error occurred. Please try again.' });
+});
+
+// Keep API failures machine-readable; unknown endpoints must not return SPA HTML.
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+// Convert malformed JSON and unexpected API errors into safe JSON responses.
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  const error = err as { status?: number; statusCode?: number; type?: string };
+  const isMalformedJson = error?.type === 'entity.parse.failed';
+  const candidateStatus = Number(error?.status || error?.statusCode);
+  const status =
+    isMalformedJson ? 400 : candidateStatus >= 400 && candidateStatus < 500 ? candidateStatus : 500;
+  if (req.path.startsWith('/api')) {
+    res.status(status).json({
+      error: isMalformedJson
+        ? 'Invalid JSON request body.'
+        : status === 413
+          ? 'Request body is too large.'
+          : 'The request could not be completed. Please try again.',
+    });
+    return;
+  }
+  res.status(status).send('The request could not be completed. Please try again.');
 });
 
 // ---------------- VITE / STATIC SERVING ----------------
