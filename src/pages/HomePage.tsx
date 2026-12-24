@@ -621,6 +621,7 @@ export function HomePage({
                     <div>
                       <label className="mb-1.5 block text-xs text-slate-300">Advisory Topic</label>
                       <select
+                        aria-label="Advisory Topic"
                         value={topic}
                         onChange={(e) => setTopic(e.target.value as AdvisoryTopic)}
                         className="w-full rounded-md border border-white/15 bg-[#081020] px-3.5 py-2.5 text-sm text-white focus:border-[#C9A96E] focus:outline-none"
