@@ -189,7 +189,7 @@ export function SiteHeader({ currentRoute, onNavigate }: HeaderProps) {
             onClick={() => navTo('book')}
             className="hidden sm:inline-flex items-center rounded-md bg-[#C9A96E] px-4 py-2 text-xs font-semibold tracking-wide text-[#081020] transition-colors hover:bg-[#DFC48C] whitespace-nowrap shrink-0"
           >
-            Book Consultation
+            Book a Consultation
           </button>
 
           <button
@@ -234,7 +234,7 @@ export function SiteHeader({ currentRoute, onNavigate }: HeaderProps) {
               onClick={() => navTo('book')}
               className="mt-3 w-full rounded-md bg-[#C9A96E] px-4 py-3 text-center text-sm font-semibold text-[#081020]"
             >
-              Book Consultation
+              Book a Consultation
             </button>
           </div>
         </div>
@@ -339,7 +339,7 @@ export function SiteFooter({ settings, onNavigate }: FooterProps) {
               </li>
               <li>
                 <button onClick={() => onNavigate('book')} className="hover:text-[#FAF8F4]">
-                  Book Consultation
+                  Book a Consultation
                 </button>
               </li>
               <li>
