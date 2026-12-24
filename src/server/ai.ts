@@ -45,9 +45,9 @@ const FIRST_TOKEN_MS = 15_000;
 const TOTAL_MS = 45_000;
 
 function getModels(): string[] {
-  // Free-only routing: never fall back to a paid model when the account has no credits.
-  // OpenRouter's free router selects an available free text model per request.
-  return ['google/gemma-4-31b-it:free', 'openrouter/free'];
+  // Use one free-only router request per visitor turn. Trying a second free model
+  // after a 429 burns more of the same account-wide free quota without helping.
+  return ['openrouter/free'];
 }
 
 async function streamModel(
@@ -80,7 +80,19 @@ async function streamModel(
       }),
       signal: controller.signal,
     });
-    if (!res.ok || !res.body) throw new Error(`OpenRouter HTTP ${res.status}`);
+    if (!res.ok || !res.body) {
+      const retryAfter = res.headers.get('retry-after');
+      let providerMessage = '';
+      try {
+        const errorBody = await res.text();
+        const parsed = JSON.parse(errorBody) as { error?: { message?: string } };
+        providerMessage = parsed.error?.message || '';
+      } catch {
+        // Keep the HTTP status as the reliable diagnostic if the body is not JSON.
+      }
+      const suffix = res.status === 429 && retryAfter ? `; retry after ${retryAfter}s` : '';
+      throw new Error(`OpenRouter HTTP ${res.status}${suffix}${providerMessage ? `: ${providerMessage.slice(0, 180)}` : ''}`);
+    }
 
     let reply = '';
     let buffer = '';
