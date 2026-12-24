@@ -217,9 +217,7 @@ export function HomePage({
               mediclaim and insurance claim processes when they need guidance the most.
             </p>
             <p className="max-w-xl text-sm leading-relaxed text-[#526075]">
-              As an MDRT-recognised professional, he brings dedicated, approachable support long
-              after the initial policy purchase—so your household always has someone dependable to
-              call.
+              As an internationally recognized top-tier financial advisor (MDRT), he brings dedicated, approachable support long after the initial policy purchase, ensuring your household always has someone dependable to call.
             </p>
 
             <div className="grid grid-cols-3 gap-5 border-y border-[#162033]/12 py-5 max-w-lg">
