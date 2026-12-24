@@ -20,6 +20,28 @@ async function main() {
   assert.equal(nominee.detectedTopic, 'Inheritance & Succession');
   assert.match(nominee.reply, /legal heir/i);
 
+  // Verify that an OpenRouter key kept under the former Gemini environment name is still found.
+  const originalFetchForAlias = globalThis.fetch;
+  process.env['OPENROUTER_API_KEY'] = '';
+  process.env['chatbot_key'] = '';
+  process.env['GEMINI_API_KEY'] = 'test-openrouter-key';
+  globalThis.fetch = (async () =>
+    new Response(
+      `data: ${JSON.stringify({
+        choices: [{ delta: { content: 'A co-payment is the share of an eligible claim paid by the policyholder.' } }],
+      })}\\n\\ndata: [DONE]\\n\\n`,
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    )) as typeof fetch;
+
+  try {
+    const aliasKeyReply = await runConciergeTurn([], 'What does co-payment mean?');
+    assert.equal(aliasKeyReply.degraded, undefined);
+    assert.match(aliasKeyReply.reply, /share of an eligible claim/i);
+  } finally {
+    globalThis.fetch = originalFetchForAlias;
+    process.env['GEMINI_API_KEY'] = '';
+  }
+
   // Simulate a provider returning an unsafe numeric waiting-period estimate.
   const originalFetch = globalThis.fetch;
   process.env['OPENROUTER_API_KEY'] = 'test-openrouter-key';
@@ -44,7 +66,8 @@ async function main() {
   console.log('PASS: AI fallback returns safe mediclaim guidance without a provider key');
   console.log('PASS: AI fallback returns safe nominee guidance without a provider key');
   console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
-  console.log('\nALL 3 AI fallback tests passed.');
+  console.log('PASS: OpenRouter keys stored in the legacy Gemini environment slot are recognised');
+  console.log('\nALL 4 AI fallback tests passed.');
 }
 
 main().catch((error) => {
