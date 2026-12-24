@@ -105,7 +105,7 @@ export function AiConciergeDrawer({
     setInput((current) => (current.trim() === trimmed ? '' : current));
 
     const controller = new AbortController();
-    let timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+    let timeoutId = window.setTimeout(() => controller.abort(), 55_000);
     let partial = '';
     // Replaces the half-written answer (if any) with the given messages.
     const replacePartial = (...next: Message[]) =>
@@ -135,7 +135,7 @@ export function AiConciergeDrawer({
           const { done, value } = await reader.read();
           if (done) break;
           window.clearTimeout(timeoutId);
-          timeoutId = window.setTimeout(() => controller.abort(), 30_000);
+          timeoutId = window.setTimeout(() => controller.abort(), 55_000);
           buffer += decoder.decode(value, { stream: true });
           const events = buffer.split('\n\n');
           buffer = events.pop() ?? '';
