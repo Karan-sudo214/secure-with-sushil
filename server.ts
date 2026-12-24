@@ -120,6 +120,35 @@ const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
 let appReady = false;
 app.disable('x-powered-by');
+export { app };
+
+// Vercel invokes the exported Express handler rather than starting a listening
+// HTTP server. Restore the shared Neon snapshot once per warm function instance
+// before any route is allowed to serve application data.
+let vercelInitialization: Promise<void> | null = null;
+if (process.env['VERCEL']) {
+  app.use(async (_req, res, next) => {
+    if (appReady) {
+      next();
+      return;
+    }
+    try {
+      vercelInitialization ??= initializeStoreDatabase().then(() => {
+        appReady = true;
+      });
+      await vercelInitialization;
+      next();
+    } catch (error) {
+      vercelInitialization = null;
+      console.error(
+        'Vercel application initialization failed:',
+        redactSensitiveText(error instanceof Error ? error.message : String(error)),
+      );
+      res.setHeader('Retry-After', '5');
+      res.status(503).json({ error: 'Service is initializing. Please retry shortly.' });
+    }
+  });
+}
 
 // Lightweight health endpoints. Readiness only becomes true after Neon has
 // restored the application snapshot, so Render never routes traffic to a
@@ -1742,7 +1771,13 @@ async function startServer() {
   }
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+// Railway and local Node deployments own their HTTP listener. Vercel imports
+// the exported Express app as a serverless function and must not call listen().
+if (!process.env['VERCEL']) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', redactSensitiveText(err instanceof Error ? err.message : String(err)));
+    process.exit(1);
+  });
+}
+
+export default app;
