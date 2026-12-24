@@ -207,7 +207,7 @@ export function HomePage({
                     href={igUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#A8884E] hover:text-[#162033]"
+                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#755B29] hover:text-[#162033]"
                   >
                     <Instagram className="h-3.5 w-3.5" />
                     <span>{igLabel}</span>
@@ -218,7 +218,7 @@ export function HomePage({
           </div>
 
           <div className="flex flex-col justify-center space-y-6 lg:col-span-7">
-            <p className="text-xs font-medium tracking-widest text-[#A8884E]">
+            <p className="text-xs font-medium tracking-widest text-[#755B29]">
               Meet {settings.advisorName}
             </p>
             <h2 className="font-display text-3xl font-normal leading-tight text-[#162033] sm:text-4xl">
@@ -258,7 +258,7 @@ export function HomePage({
               <button
                 type="button"
                 onClick={() => onNavigate('about')}
-                className="inline-flex items-center gap-2 border-b border-[#0E1A30]/40 pb-1 text-sm font-semibold text-[#0E1A30] transition-colors hover:border-[#A8884E] hover:text-[#A8884E]"
+                className="inline-flex items-center gap-2 border-b border-[#0E1A30]/40 pb-1 text-sm font-semibold text-[#0E1A30] transition-colors hover:border-[#755B29] hover:text-[#755B29]"
               >
                 <span>Read more about Sushil</span>
                 <ArrowRight className="h-4 w-4" />
@@ -268,9 +268,9 @@ export function HomePage({
                   href={igUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-[#526075] transition-colors hover:text-[#A8884E]"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-[#526075] transition-colors hover:text-[#755B29]"
                 >
-                  <Instagram className="h-4 w-4 text-[#A8884E]" />
+                  <Instagram className="h-4 w-4 text-[#755B29]" />
                   <span>Follow {igLabel}</span>
                 </a>
               )}
@@ -284,7 +284,7 @@ export function HomePage({
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="mb-14 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="max-w-xl">
-              <p className="text-xs font-medium tracking-widest text-[#A8884E]">
+              <p className="text-xs font-medium tracking-widest text-[#755B29]">
                 Core Practice Areas
               </p>
               <h2 className="mt-3 font-display text-3xl font-normal tracking-tight text-[#162033] sm:text-4xl">
@@ -316,7 +316,7 @@ export function HomePage({
               </div>
               <div className="flex flex-1 flex-col justify-between p-7 sm:p-8">
                 <div>
-                  <p className="text-xs font-medium text-[#A8884E]">01 · Life &amp; LIC Advisory</p>
+                  <p className="text-xs font-medium text-[#755B29]">01 · Life &amp; LIC Advisory</p>
                   <h3 className="mt-2 font-display text-2xl font-normal text-[#162033]">
                     LIC &amp; Life Insurance Guidance
                   </h3>
@@ -325,7 +325,7 @@ export function HomePage({
                     existing LIC portfolio reviews, and lapsed-policy guidance.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#A8884E]">
+                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#755B29]">
                   <span>Explore life protection</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
@@ -350,7 +350,7 @@ export function HomePage({
               </div>
               <div className="flex flex-1 flex-col justify-between p-7">
                 <div>
-                  <p className="text-xs font-medium text-[#A8884E]">02 · Medical Readiness</p>
+                  <p className="text-xs font-medium text-[#755B29]">02 · Medical Readiness</p>
                   <h3 className="mt-2 font-display text-2xl font-normal text-[#162033]">
                     Health Insurance &amp; Mediclaim
                   </h3>
@@ -359,7 +359,7 @@ export function HomePage({
                     and super top-up concepts explained plainly.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#A8884E]">
+                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#755B29]">
                   <span>Explore mediclaim</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
@@ -384,7 +384,7 @@ export function HomePage({
               </div>
               <div className="flex flex-1 flex-col justify-between p-7">
                 <div>
-                  <p className="text-xs font-medium text-[#A8884E]">03 · Legacy Order</p>
+                  <p className="text-xs font-medium text-[#755B29]">03 · Legacy Order</p>
                   <h3 className="mt-2 font-display text-2xl font-normal text-[#162033]">
                     Inheritance &amp; Succession
                   </h3>
@@ -393,7 +393,7 @@ export function HomePage({
                     policy register so loved ones never struggle for records.
                   </p>
                 </div>
-                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#A8884E]">
+                <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#755B29]">
                   <span>Explore succession</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
@@ -500,7 +500,7 @@ export function HomePage({
       <section className="bg-[#FAF8F4] py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="max-w-xl">
-            <p className="text-xs font-medium tracking-widest text-[#A8884E]">Our Process</p>
+            <p className="text-xs font-medium tracking-widest text-[#755B29]">Our Process</p>
             <h2 className="mt-3 font-display text-3xl font-normal text-[#162033] sm:text-4xl">
               Unhurried decisions in three clear steps
             </h2>
@@ -705,7 +705,7 @@ export function HomePage({
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-medium tracking-widest text-[#A8884E]">
+              <p className="text-xs font-medium tracking-widest text-[#755B29]">
                 Knowledge Centre
               </p>
               <h2 className="mt-3 font-display text-3xl font-normal text-[#162033] sm:text-4xl">
@@ -715,7 +715,7 @@ export function HomePage({
             <button
               type="button"
               onClick={() => onNavigate('knowledge')}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E1A30] hover:text-[#A8884E]"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0E1A30] hover:text-[#755B29]"
             >
               <span>View all guides</span>
               <ArrowRight className="h-4 w-4" />
@@ -738,12 +738,12 @@ export function HomePage({
                     </span>
                     <span>{art.readMinutes} min read</span>
                   </div>
-                  <h3 className="mt-3 font-display text-xl font-normal leading-snug text-[#162033] transition-colors group-hover:text-[#A8884E]">
+                  <h3 className="mt-3 font-display text-xl font-normal leading-snug text-[#162033] transition-colors group-hover:text-[#755B29]">
                     {art.title}
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#526075]">{art.excerpt}</p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#0E1A30] group-hover:text-[#A8884E]">
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#0E1A30] group-hover:text-[#755B29]">
                   <span>Read guide</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </span>
@@ -758,7 +758,7 @@ export function HomePage({
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
-              <p className="text-xs font-medium tracking-widest text-[#A8884E]">
+              <p className="text-xs font-medium tracking-widest text-[#755B29]">
                 Client Testimonials
               </p>
               <h2 className="mt-3 font-display text-3xl font-normal text-[#162033] sm:text-4xl">
@@ -808,7 +808,7 @@ export function HomePage({
                           idx % 2 === 1 ? 'lg:order-1 lg:pr-4' : 'lg:pl-4'
                         }`}
                       >
-                        <div className="text-xs font-medium tracking-widest text-[#A8884E]">
+                        <div className="text-xs font-medium tracking-widest text-[#755B29]">
                           {idx === 0 ? 'Featured Client Story' : 'Client Story'} ·{' '}
                           {item.serviceCategory}
                         </div>
@@ -830,9 +830,9 @@ export function HomePage({
                               href={igUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E1A30] hover:text-[#A8884E]"
+                              className="inline-flex items-center gap-2 text-xs font-semibold text-[#0E1A30] hover:text-[#755B29]"
                             >
-                              <Instagram className="h-4 w-4 text-[#A8884E]" />
+                              <Instagram className="h-4 w-4 text-[#755B29]" />
                               <span>Follow {igLabel}</span>
                             </a>
                           )}
