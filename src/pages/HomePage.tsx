@@ -413,7 +413,7 @@ export function HomePage({
                   </p>
                 </div>
                 <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#DFC48C] group-hover:text-white">
-                  <span>Open readiness checklist</span>
+                  <span>Explore financial planning</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
               </div>
