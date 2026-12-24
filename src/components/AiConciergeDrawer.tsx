@@ -108,14 +108,15 @@ export function AiConciergeDrawer({
       // Proxies may return HTML or an empty response during an outage.
       // Parse defensively so users never see a raw JSON parsing exception.
       const raw = await res.text();
-      let data: {
+      type ChatApiResponse = {
         reply?: unknown;
         detectedTopic?: unknown;
         escalationNeeded?: unknown;
         degraded?: unknown;
-      } | null = null;
+      };
+      let data: ChatApiResponse | null = null;
       try {
-        data = raw ? (JSON.parse(raw) as typeof data) : null;
+        data = raw ? (JSON.parse(raw) as ChatApiResponse) : null;
       } catch {
         data = null;
       }
@@ -123,21 +124,22 @@ export function AiConciergeDrawer({
       if (!res.ok || !data || typeof data.reply !== 'string' || !data.reply.trim()) {
         throw new Error('Assistant response unavailable');
       }
+      const response = data as ChatApiResponse;
 
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: data.reply as string,
-          escalation: Boolean(data.escalationNeeded),
-          degraded: Boolean(data.degraded),
+          content: response.reply as string,
+          escalation: Boolean(response.escalationNeeded),
+          degraded: Boolean(response.degraded),
         },
       ]);
       if (
-        typeof data.detectedTopic === 'string' &&
-        ADVISORY_TOPICS.includes(data.detectedTopic as AdvisoryTopic)
+        typeof response.detectedTopic === 'string' &&
+        ADVISORY_TOPICS.includes(response.detectedTopic as AdvisoryTopic)
       ) {
-        setDetectedTopic(data.detectedTopic as AdvisoryTopic);
+        setDetectedTopic(response.detectedTopic as AdvisoryTopic);
       }
       setInput((current) => (current === trimmed ? '' : current));
     } catch {
