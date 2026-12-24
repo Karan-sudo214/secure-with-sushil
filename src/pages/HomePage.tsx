@@ -737,7 +737,7 @@ export function HomePage({
       {/* 7. Client Testimonials (Verification-Gated Layout) */}
       <section className="bg-[#F1EFEA] py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col items-start gap-4">
             <div className="max-w-xl">
               <p className="text-xs font-medium tracking-widest text-[#755B29]">
                 Client Testimonials
