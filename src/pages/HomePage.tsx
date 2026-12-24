@@ -167,7 +167,7 @@ export function HomePage({
         {/* Quiet Compliance Strip */}
         <div className="border-t border-[#C9A96E]/20 bg-[#060C18]/70">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-5 py-3.5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <span>Insurance is the subject matter of solicitation.</span>
+            <span>Insurance products are subject to solicitation and individual underwriting terms.</span>
             <span>
               {settings.irdaiLicenseNo && settings.irdaiLicenseNo !== 'Pending Verification' ? (
                 <>
