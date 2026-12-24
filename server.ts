@@ -114,7 +114,7 @@ import {
   licPendingUpdateSchema,
   licPolicySchema,
 } from './src/shared/licPolicies.ts';
-import { runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
+import { buildFallbackReply, runConciergeTurn, summarizeEnquiry } from './src/server/ai.ts';
 
 const PORT = Number(process.env['PORT'] || 3000);
 const app = express();
@@ -614,9 +614,7 @@ app.post('/api/ai/chat', rateLimit(25, 60_000), async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('AI concierge error:', redactSensitiveText(err instanceof Error ? err.message : String(err)));
-    res.status(502).json({
-      error: 'Unable to reach the assistant right now. Please try booking a consultation instead.',
-    });
+    res.status(200).json({ ...buildFallbackReply(parsed.data.message), degraded: true });
   }
 });
 
