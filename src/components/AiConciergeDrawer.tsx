@@ -238,7 +238,7 @@ export function AiConciergeDrawer({
                 {m.content}
                 {m.degraded && (
                   <p className="mt-2 border-t border-white/10 pt-2 text-[11px] text-[#DFC48C]">
-                    General information · Live assistant temporarily unavailable.
+                    General information only · Please verify exact terms in your policy wording.
                   </p>
                 )}
                 {m.escalation && (
