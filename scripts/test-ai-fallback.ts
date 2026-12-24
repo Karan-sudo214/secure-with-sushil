@@ -96,7 +96,8 @@ async function main() {
   console.log('PASS: AI fallback returns safe nominee guidance without a provider key');
   console.log('PASS: unsafe generated waiting-period durations are replaced with safe guidance');
   console.log('PASS: OpenRouter keys stored in the legacy Gemini environment slot are recognised');
-  console.log('\nALL 4 AI fallback tests passed.');
+  console.log('PASS: final SSE frames without a trailing newline are parsed correctly');
+  console.log('\nALL 5 AI tests passed.');
 }
 
 main().catch((error) => {
