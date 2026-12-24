@@ -102,7 +102,7 @@ function needsSafeWaitingPeriodFallback(userMessage: string, reply: string): boo
   if (!/waiting period/i.test(userMessage)) return false;
 
   // Do not show a generated numeric duration or misleading definition as policy guidance.
-  const containsUnverifiedDuration = /\\b\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:days?|weeks?|months?|years?)\\b/i.test(reply);
+  const containsUnverifiedDuration = /\b\d+(?:\s*[-–]\s*\d+)?\s*(?:days?|weeks?|months?|years?)\b/i.test(reply);
   const containsMisleadingDefinition =
     /set[- ]off time|before you can file (?:a )?claim|premiums? (?:are )?paid out/i.test(reply);
   return containsUnverifiedDuration || containsMisleadingDefinition;
