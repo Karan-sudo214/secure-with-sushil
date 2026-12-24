@@ -374,8 +374,7 @@ export function HomePage({
                     Inheritance &amp; Succession
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-[#526075]">
-                    Nominee hygiene, beneficial-nomination awareness, and a structured family
-                    policy register so loved ones never struggle for records.
+                    Up-to-date beneficiaries, nomination awareness, and a structured family policy register so loved ones never struggle for records.
                   </p>
                 </div>
                 <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#0E1A30] group-hover:text-[#755B29]">
